@@ -4,6 +4,9 @@ import "google.golang.org/grpc/codes"
 
 // Code is a typed enumeration of core error codes.
 // Mirrors gRPC status codes but is decoupled from the transport.
+//
+// Values are append-only: never insert, reorder or remove a constant, since
+// the integer values are relied upon by consumers of this package.
 type Code int
 
 const (
@@ -21,6 +24,7 @@ const (
 	CodeUnavailable                    // 11 — provider temporarily unavailable
 	CodeDataLoss                       // 12 — data corruption detected
 	CodeFailedPrecondition             // 13 — lifecycle / state precondition not met
+	CodeConflict                       // 14 — concurrent modification; a bounded retry may succeed
 )
 
 // GRPCCode maps an core Code to the nearest gRPC status code.
@@ -53,6 +57,8 @@ func GRPCCode(err error) codes.Code {
 		return codes.DataLoss
 	case CodeFailedPrecondition:
 		return codes.FailedPrecondition
+	case CodeConflict:
+		return codes.Aborted
 	default:
 		return codes.Internal
 	}
@@ -90,6 +96,13 @@ func IsFailedPrecondition(err error) bool { return hasCode(err, CodeFailedPrecon
 
 // IsDataLoss reports whether err was caused by stored data that cannot be read.
 func IsDataLoss(err error) bool { return hasCode(err, CodeDataLoss) }
+
+// IsConflict reports whether err was caused by a concurrent modification.
+// A bounded retry of the whole operation may succeed.
+func IsConflict(err error) bool { return hasCode(err, CodeConflict) }
+
+// IsUnavailable reports whether err was caused by a temporarily unavailable dependency.
+func IsUnavailable(err error) bool { return hasCode(err, CodeUnavailable) }
 
 // hasCode returns true if any error in the chain is an *Error with one of the given codes.
 func hasCode(err error, codes ...Code) bool {
