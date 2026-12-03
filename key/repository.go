@@ -60,7 +60,7 @@ type WriteOnlyRepository interface {
 	// UpdateKey replaces the stored key metadata. The key must already exist.
 	//
 	// If a concurrent update is detected and this update would otherwise be
-	// lost, the error carries errors.CodeConflict (see errors.IsConflict).
+	// lost, the error carries errors.CodeStaleVersion (see errors.IsStaleVersion).
 	UpdateKey(ctx context.Context, k *Key, opt ...Option) error
 
 	// AddVersion stores a key version. The parent key must already exist. By
@@ -73,8 +73,8 @@ type WriteOnlyRepository interface {
 	// Implementation contract:
 	//   - In-memory store: hold lock across read + write
 	//   - SQL store: use a transaction (SELECT FOR UPDATE + INSERT + UPDATE)
-	//   - A lost concurrent update is reported as errors.CodeConflict
-	//     (see errors.IsConflict).
+	//   - A lost concurrent update is reported as errors.CodeStaleVersion
+	//     (see errors.IsStaleVersion).
 	//
 	// Allowed options:
 	//   - withVetForWrite (optional): defaults to true

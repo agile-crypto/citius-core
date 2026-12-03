@@ -25,6 +25,7 @@ const (
 	CodeDataLoss                       // 12 — data corruption detected
 	CodeFailedPrecondition             // 13 — lifecycle / state precondition not met
 	CodeConflict                       // 14 — concurrent modification; a bounded retry may succeed
+	CodeStaleVersion                   // 15 — the caller's view was out of date (lost compare-and-swap); re-read and retry
 )
 
 // GRPCCode maps an core Code to the nearest gRPC status code.
@@ -57,7 +58,7 @@ func GRPCCode(err error) codes.Code {
 		return codes.DataLoss
 	case CodeFailedPrecondition:
 		return codes.FailedPrecondition
-	case CodeConflict:
+	case CodeConflict, CodeStaleVersion:
 		return codes.Aborted
 	default:
 		return codes.Internal
@@ -100,6 +101,13 @@ func IsDataLoss(err error) bool { return hasCode(err, CodeDataLoss) }
 // IsConflict reports whether err was caused by a concurrent modification.
 // A bounded retry of the whole operation may succeed.
 func IsConflict(err error) bool { return hasCode(err, CodeConflict) }
+
+// IsStaleVersion reports whether err was caused by a lost compare-and-swap: the
+// stored item changed since the caller read it. Re-read and retry.
+//
+// Codes are flat, so IsConflict does not cover it: a retry classifier that
+// retries both checks both.
+func IsStaleVersion(err error) bool { return hasCode(err, CodeStaleVersion) }
 
 // IsUnavailable reports whether err was caused by a temporarily unavailable dependency.
 func IsUnavailable(err error) bool { return hasCode(err, CodeUnavailable) }

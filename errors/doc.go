@@ -12,8 +12,10 @@
 // # Backend-specific detail
 //
 // A Code describes a condition whose meaning is independent of the storage
-// backend or provider. Backend-specific detail (a SQL deadlock, a stale row
-// version, a driver error) is never expressed as a new Code. Instead, the
+// backend or provider: backend-neutral outcomes are codes. A lost
+// compare-and-swap, for instance, is CodeStaleVersion whichever backend lost it.
+// Backend-specific detail (a SQL deadlock, a serialization failure, a driver
+// error) is never expressed as a new Code. Instead, the
 // backend defines a sentinel error, wraps it under the matching core Code
 // (using WithCode when the code is not inherited), and callers check for it
 // with stderrs.Is:
