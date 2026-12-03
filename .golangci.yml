@@ -38,6 +38,18 @@ linters:
             - github.com/oklog/ulid/v2
             - github.com/agile-crypto/citius-api-go/gen/go/types
             - google.golang.org/protobuf/proto
+        # timestamp/ is the time type of the store messages. It satisfies GORM's
+        # interfaces by method signature only, and must not import gorm: binaries
+        # that never store through GORM (the Vault plugin) must not link it.
+        timestamp-is-leaf:
+          list-mode: strict
+          files:
+            - '**/citius-core/timestamp/*.go'
+            - '!$test'
+          allow:
+            - $gostd
+            - google.golang.org/protobuf
+            - github.com/agile-crypto/citius-core/errors
         # errors/ is the absolute leaf — stdlib + gRPC status codes.
         errors-is-leaf:
           list-mode: strict
