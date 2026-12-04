@@ -3,7 +3,7 @@ syntax = "proto3";
 package caas.storage.v1;
 option go_package = "github.com/agile-crypto/citius-core/store;store";
 
-import "google/protobuf/timestamp.proto";
+import "timestamp/timestamp.proto";
 import "api/types/common.proto";
 
 import "buf/validate/validate.proto";
@@ -26,9 +26,9 @@ message KeyVersion {
   // @gotags: gorm:"not_null,index;uniqueIndex:key_version_idx"
   string key_id = 3 [(buf.validate.field).string = {prefix: "key_", min_len: 5}];
   // @gotags: gorm:"default:current_timestamp"
-  google.protobuf.Timestamp create_time = 4;
+  caas.timestamp.v1.Timestamp create_time = 4;
   // @gotags: gorm:"default:current_timestamp"
-  google.protobuf.Timestamp update_time = 5;
+  caas.timestamp.v1.Timestamp update_time = 5;
   // ciphertext key material stored in the database
   // @gotags: gorm:"column:key_material;not_null" wrapping:"ct,key_material"
   bytes ct_key_material = 6;
@@ -112,11 +112,11 @@ message Key {
   // @gotags: gorm:"not_null"
   string name = 2 [(buf.validate.field).string = {min_len: 1, max_len: 256}];
   // @gotags: gorm:"default:current_timestamp"
-  google.protobuf.Timestamp create_time = 3;
+  caas.timestamp.v1.Timestamp create_time = 3;
   // @gotags: gorm:"default:current_timestamp"
-  google.protobuf.Timestamp update_time = 4;
+  caas.timestamp.v1.Timestamp update_time = 4;
   // @gotags: gorm:"default:null"
-  google.protobuf.Timestamp destroy_time = 5;
+  caas.timestamp.v1.Timestamp destroy_time = 5;
   // @gotags: gorm:"not_null"
   string primitive = 6;
   // @gotags: gorm:"not_null"

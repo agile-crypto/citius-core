@@ -8,8 +8,8 @@ import (
 	core "github.com/agile-crypto/citius-core"
 	"github.com/agile-crypto/citius-core/errors"
 	"github.com/agile-crypto/citius-core/template"
+	"github.com/agile-crypto/citius-core/timestamp"
 	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 // Metadata holds the metadata of a key as returned by CreateKey, ReadKey,
@@ -29,8 +29,8 @@ type Metadata struct {
 	// The scope specification used to create this key.
 	ScopeSpec        *core.ScopeSpecification
 	Provider         string
-	CreatedTime      *timestamppb.Timestamp
-	UpdatedTime      *timestamppb.Timestamp
+	CreatedTime      *timestamp.Timestamp
+	UpdatedTime      *timestamp.Timestamp
 	Policy           string
 	Labels           map[string]string
 	ProviderMetadata map[string]string
@@ -78,8 +78,8 @@ func (m *Metadata) ToProto(ctx context.Context) (*messages.KeyMetadata, error) {
 		TemplateId:               m.TemplateID,
 		ScopeSpec:                nil, // set below if m.ScopeSpec is not nil
 		Provider:                 m.Provider,
-		CreatedTime:              proto.CloneOf(m.CreatedTime),
-		UpdatedTime:              proto.CloneOf(m.UpdatedTime),
+		CreatedTime:              m.CreatedTime.GetTimestamp(),
+		UpdatedTime:              m.UpdatedTime.GetTimestamp(),
 		Policy:                   m.Policy,
 		ProviderMetadata:         m.ProviderMetadata,
 		TemplateInfo:             nil, // set below if m.TemplateInfo is not nil

@@ -8,9 +8,9 @@ package store
 
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
+	timestamp "github.com/agile-crypto/citius-core/timestamp"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
-	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -84,8 +84,8 @@ type StoredSession struct {
 	Operation     string                 `protobuf:"bytes,3,opt,name=operation,proto3" json:"operation,omitempty"` // "sign", "verify", "encrypt", "decrypt"
 	State         []byte                 `protobuf:"bytes,4,opt,name=state,proto3" json:"state,omitempty"`         // provider-specific serialised state
 	Status        SessionStatus          `protobuf:"varint,5,opt,name=status,proto3,enum=caas.storage.v1.SessionStatus" json:"status,omitempty"`
-	CreateTime    *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
-	ExpireTime    *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=expire_time,json=expireTime,proto3" json:"expire_time,omitempty"`
+	CreateTime    *timestamp.Timestamp   `protobuf:"bytes,6,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	ExpireTime    *timestamp.Timestamp   `protobuf:"bytes,7,opt,name=expire_time,json=expireTime,proto3" json:"expire_time,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -155,14 +155,14 @@ func (x *StoredSession) GetStatus() SessionStatus {
 	return SessionStatus_SESSION_STATUS_UNSPECIFIED
 }
 
-func (x *StoredSession) GetCreateTime() *timestamppb.Timestamp {
+func (x *StoredSession) GetCreateTime() *timestamp.Timestamp {
 	if x != nil {
 		return x.CreateTime
 	}
 	return nil
 }
 
-func (x *StoredSession) GetExpireTime() *timestamppb.Timestamp {
+func (x *StoredSession) GetExpireTime() *timestamp.Timestamp {
 	if x != nil {
 		return x.ExpireTime
 	}
@@ -173,7 +173,7 @@ var File_store_session_proto protoreflect.FileDescriptor
 
 const file_store_session_proto_rawDesc = "" +
 	"\n" +
-	"\x13store/session.proto\x12\x0fcaas.storage.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1bbuf/validate/validate.proto\"\xd2\x02\n" +
+	"\x13store/session.proto\x12\x0fcaas.storage.v1\x1a\x19timestamp/timestamp.proto\x1a\x1bbuf/validate/validate.proto\"\xd6\x02\n" +
 	"\rStoredSession\x12*\n" +
 	"\tpublic_id\x18\x01 \x01(\tB\r\xbaH\n" +
 	"r\b\x10\x05:\x04ses_R\bpublicId\x12$\n" +
@@ -181,10 +181,10 @@ const file_store_session_proto_rawDesc = "" +
 	"r\b\x10\x05:\x04key_R\x05keyId\x12'\n" +
 	"\toperation\x18\x03 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18@R\toperation\x12\x14\n" +
 	"\x05state\x18\x04 \x01(\fR\x05state\x126\n" +
-	"\x06status\x18\x05 \x01(\x0e2\x1e.caas.storage.v1.SessionStatusR\x06status\x12;\n" +
-	"\vcreate_time\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"createTime\x12;\n" +
-	"\vexpire_time\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"\x06status\x18\x05 \x01(\x0e2\x1e.caas.storage.v1.SessionStatusR\x06status\x12=\n" +
+	"\vcreate_time\x18\x06 \x01(\v2\x1c.caas.timestamp.v1.TimestampR\n" +
+	"createTime\x12=\n" +
+	"\vexpire_time\x18\a \x01(\v2\x1c.caas.timestamp.v1.TimestampR\n" +
 	"expireTime*\x84\x01\n" +
 	"\rSessionStatus\x12\x1e\n" +
 	"\x1aSESSION_STATUS_UNSPECIFIED\x10\x00\x12\x19\n" +
@@ -207,14 +207,14 @@ func file_store_session_proto_rawDescGZIP() []byte {
 var file_store_session_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
 var file_store_session_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
 var file_store_session_proto_goTypes = []any{
-	(SessionStatus)(0),            // 0: caas.storage.v1.SessionStatus
-	(*StoredSession)(nil),         // 1: caas.storage.v1.StoredSession
-	(*timestamppb.Timestamp)(nil), // 2: google.protobuf.Timestamp
+	(SessionStatus)(0),          // 0: caas.storage.v1.SessionStatus
+	(*StoredSession)(nil),       // 1: caas.storage.v1.StoredSession
+	(*timestamp.Timestamp)(nil), // 2: caas.timestamp.v1.Timestamp
 }
 var file_store_session_proto_depIdxs = []int32{
 	0, // 0: caas.storage.v1.StoredSession.status:type_name -> caas.storage.v1.SessionStatus
-	2, // 1: caas.storage.v1.StoredSession.create_time:type_name -> google.protobuf.Timestamp
-	2, // 2: caas.storage.v1.StoredSession.expire_time:type_name -> google.protobuf.Timestamp
+	2, // 1: caas.storage.v1.StoredSession.create_time:type_name -> caas.timestamp.v1.Timestamp
+	2, // 2: caas.storage.v1.StoredSession.expire_time:type_name -> caas.timestamp.v1.Timestamp
 	3, // [3:3] is the sub-list for method output_type
 	3, // [3:3] is the sub-list for method input_type
 	3, // [3:3] is the sub-list for extension type_name

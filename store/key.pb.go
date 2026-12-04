@@ -9,9 +9,9 @@ package store
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	types "github.com/agile-crypto/citius-api-go/gen/go/types"
+	timestamp "github.com/agile-crypto/citius-core/timestamp"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
-	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -202,9 +202,9 @@ type KeyVersion struct {
 	// @gotags: gorm:"not_null,index;uniqueIndex:key_version_idx"
 	KeyId string `protobuf:"bytes,3,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
 	// @gotags: gorm:"default:current_timestamp"
-	CreateTime *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	CreateTime *timestamp.Timestamp `protobuf:"bytes,4,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
 	// @gotags: gorm:"default:current_timestamp"
-	UpdateTime *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
+	UpdateTime *timestamp.Timestamp `protobuf:"bytes,5,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
 	// ciphertext key material stored in the database
 	// @gotags: gorm:"column:key_material;not_null" wrapping:"ct,key_material"
 	CtKeyMaterial []byte `protobuf:"bytes,6,opt,name=ct_key_material,json=ctKeyMaterial,proto3" json:"ct_key_material,omitempty"`
@@ -298,14 +298,14 @@ func (x *KeyVersion) GetKeyId() string {
 	return ""
 }
 
-func (x *KeyVersion) GetCreateTime() *timestamppb.Timestamp {
+func (x *KeyVersion) GetCreateTime() *timestamp.Timestamp {
 	if x != nil {
 		return x.CreateTime
 	}
 	return nil
 }
 
-func (x *KeyVersion) GetUpdateTime() *timestamppb.Timestamp {
+func (x *KeyVersion) GetUpdateTime() *timestamp.Timestamp {
 	if x != nil {
 		return x.UpdateTime
 	}
@@ -477,11 +477,11 @@ type Key struct {
 	// @gotags: gorm:"not_null"
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	// @gotags: gorm:"default:current_timestamp"
-	CreateTime *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	CreateTime *timestamp.Timestamp `protobuf:"bytes,3,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
 	// @gotags: gorm:"default:current_timestamp"
-	UpdateTime *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
+	UpdateTime *timestamp.Timestamp `protobuf:"bytes,4,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
 	// @gotags: gorm:"default:null"
-	DestroyTime *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=destroy_time,json=destroyTime,proto3" json:"destroy_time,omitempty"`
+	DestroyTime *timestamp.Timestamp `protobuf:"bytes,5,opt,name=destroy_time,json=destroyTime,proto3" json:"destroy_time,omitempty"`
 	// @gotags: gorm:"not_null"
 	Primitive string `protobuf:"bytes,6,opt,name=primitive,proto3" json:"primitive,omitempty"`
 	// @gotags: gorm:"not_null"
@@ -540,21 +540,21 @@ func (x *Key) GetName() string {
 	return ""
 }
 
-func (x *Key) GetCreateTime() *timestamppb.Timestamp {
+func (x *Key) GetCreateTime() *timestamp.Timestamp {
 	if x != nil {
 		return x.CreateTime
 	}
 	return nil
 }
 
-func (x *Key) GetUpdateTime() *timestamppb.Timestamp {
+func (x *Key) GetUpdateTime() *timestamp.Timestamp {
 	if x != nil {
 		return x.UpdateTime
 	}
 	return nil
 }
 
-func (x *Key) GetDestroyTime() *timestamppb.Timestamp {
+func (x *Key) GetDestroyTime() *timestamp.Timestamp {
 	if x != nil {
 		return x.DestroyTime
 	}
@@ -600,17 +600,17 @@ var File_store_key_proto protoreflect.FileDescriptor
 
 const file_store_key_proto_rawDesc = "" +
 	"\n" +
-	"\x0fstore/key.proto\x12\x0fcaas.storage.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16api/types/common.proto\x1a\x1bbuf/validate/validate.proto\"\xf6\x05\n" +
+	"\x0fstore/key.proto\x12\x0fcaas.storage.v1\x1a\x19timestamp/timestamp.proto\x1a\x16api/types/common.proto\x1a\x1bbuf/validate/validate.proto\"\xfa\x05\n" +
 	"\n" +
 	"KeyVersion\x12*\n" +
 	"\tpublic_id\x18\x01 \x01(\tB\r\xbaH\n" +
 	"r\b\x10\x05:\x04ver_R\bpublicId\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\rR\aversion\x12$\n" +
 	"\x06key_id\x18\x03 \x01(\tB\r\xbaH\n" +
-	"r\b\x10\x05:\x04key_R\x05keyId\x12;\n" +
-	"\vcreate_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"createTime\x12;\n" +
-	"\vupdate_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"r\b\x10\x05:\x04key_R\x05keyId\x12=\n" +
+	"\vcreate_time\x18\x04 \x01(\v2\x1c.caas.timestamp.v1.TimestampR\n" +
+	"createTime\x12=\n" +
+	"\vupdate_time\x18\x05 \x01(\v2\x1c.caas.timestamp.v1.TimestampR\n" +
 	"updateTime\x12&\n" +
 	"\x0fct_key_material\x18\x06 \x01(\fR\rctKeyMaterial\x12!\n" +
 	"\fkey_material\x18\a \x01(\fR\vkeyMaterial\x12\x1f\n" +
@@ -632,17 +632,17 @@ const file_store_key_proto_rawDesc = "" +
 	"\x04kind\x18\x01 \x01(\x0e2\x1e.caas.storage.v1.KeyOriginKindR\x04kind\x12%\n" +
 	"\x0esource_version\x18\x02 \x01(\rR\rsourceVersion\x12,\n" +
 	"\x12source_provider_id\x18\x03 \x01(\tR\x10sourceProviderId\x12=\n" +
-	"\achannel\x18\x04 \x01(\x0e2#.caas.storage.v1.KeyTransferChannelR\achannel\"\xb4\x04\n" +
+	"\achannel\x18\x04 \x01(\x0e2#.caas.storage.v1.KeyTransferChannelR\achannel\"\xba\x04\n" +
 	"\x03Key\x12*\n" +
 	"\tpublic_id\x18\x01 \x01(\tB\r\xbaH\n" +
 	"r\b\x10\x05:\x04key_R\bpublicId\x12\x1e\n" +
 	"\x04name\x18\x02 \x01(\tB\n" +
-	"\xbaH\ar\x05\x10\x01\x18\x80\x02R\x04name\x12;\n" +
-	"\vcreate_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"createTime\x12;\n" +
-	"\vupdate_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"updateTime\x12=\n" +
-	"\fdestroy_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\vdestroyTime\x12\x1c\n" +
+	"\xbaH\ar\x05\x10\x01\x18\x80\x02R\x04name\x12=\n" +
+	"\vcreate_time\x18\x03 \x01(\v2\x1c.caas.timestamp.v1.TimestampR\n" +
+	"createTime\x12=\n" +
+	"\vupdate_time\x18\x04 \x01(\v2\x1c.caas.timestamp.v1.TimestampR\n" +
+	"updateTime\x12?\n" +
+	"\fdestroy_time\x18\x05 \x01(\v2\x1c.caas.timestamp.v1.TimestampR\vdestroyTime\x12\x1c\n" +
 	"\tprimitive\x18\x06 \x01(\tR\tprimitive\x12*\n" +
 	"\tpolicy_id\x18\b \x01(\tB\r\xbaH\n" +
 	"r\b\x10\x05:\x04pol_R\bpolicyId\x120\n" +
@@ -684,26 +684,26 @@ func file_store_key_proto_rawDescGZIP() []byte {
 var file_store_key_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
 var file_store_key_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_store_key_proto_goTypes = []any{
-	(KeyVersionStatus)(0),         // 0: caas.storage.v1.KeyVersionStatus
-	(KeyOriginKind)(0),            // 1: caas.storage.v1.KeyOriginKind
-	(KeyTransferChannel)(0),       // 2: caas.storage.v1.KeyTransferChannel
-	(*KeyVersion)(nil),            // 3: caas.storage.v1.KeyVersion
-	(*KeyOrigin)(nil),             // 4: caas.storage.v1.KeyOrigin
-	(*Key)(nil),                   // 5: caas.storage.v1.Key
-	nil,                           // 6: caas.storage.v1.Key.LabelsEntry
-	(*timestamppb.Timestamp)(nil), // 7: google.protobuf.Timestamp
-	(types.KeyLifecycleState)(0),  // 8: caas.crypto.v1.KeyLifecycleState
+	(KeyVersionStatus)(0),        // 0: caas.storage.v1.KeyVersionStatus
+	(KeyOriginKind)(0),           // 1: caas.storage.v1.KeyOriginKind
+	(KeyTransferChannel)(0),      // 2: caas.storage.v1.KeyTransferChannel
+	(*KeyVersion)(nil),           // 3: caas.storage.v1.KeyVersion
+	(*KeyOrigin)(nil),            // 4: caas.storage.v1.KeyOrigin
+	(*Key)(nil),                  // 5: caas.storage.v1.Key
+	nil,                          // 6: caas.storage.v1.Key.LabelsEntry
+	(*timestamp.Timestamp)(nil),  // 7: caas.timestamp.v1.Timestamp
+	(types.KeyLifecycleState)(0), // 8: caas.crypto.v1.KeyLifecycleState
 }
 var file_store_key_proto_depIdxs = []int32{
-	7,  // 0: caas.storage.v1.KeyVersion.create_time:type_name -> google.protobuf.Timestamp
-	7,  // 1: caas.storage.v1.KeyVersion.update_time:type_name -> google.protobuf.Timestamp
+	7,  // 0: caas.storage.v1.KeyVersion.create_time:type_name -> caas.timestamp.v1.Timestamp
+	7,  // 1: caas.storage.v1.KeyVersion.update_time:type_name -> caas.timestamp.v1.Timestamp
 	8,  // 2: caas.storage.v1.KeyVersion.state:type_name -> caas.crypto.v1.KeyLifecycleState
 	4,  // 3: caas.storage.v1.KeyVersion.origin:type_name -> caas.storage.v1.KeyOrigin
 	1,  // 4: caas.storage.v1.KeyOrigin.kind:type_name -> caas.storage.v1.KeyOriginKind
 	2,  // 5: caas.storage.v1.KeyOrigin.channel:type_name -> caas.storage.v1.KeyTransferChannel
-	7,  // 6: caas.storage.v1.Key.create_time:type_name -> google.protobuf.Timestamp
-	7,  // 7: caas.storage.v1.Key.update_time:type_name -> google.protobuf.Timestamp
-	7,  // 8: caas.storage.v1.Key.destroy_time:type_name -> google.protobuf.Timestamp
+	7,  // 6: caas.storage.v1.Key.create_time:type_name -> caas.timestamp.v1.Timestamp
+	7,  // 7: caas.storage.v1.Key.update_time:type_name -> caas.timestamp.v1.Timestamp
+	7,  // 8: caas.storage.v1.Key.destroy_time:type_name -> caas.timestamp.v1.Timestamp
 	6,  // 9: caas.storage.v1.Key.labels:type_name -> caas.storage.v1.Key.LabelsEntry
 	8,  // 10: caas.storage.v1.Key.state:type_name -> caas.crypto.v1.KeyLifecycleState
 	11, // [11:11] is the sub-list for method output_type

@@ -8,9 +8,9 @@ package store
 
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
+	timestamp "github.com/agile-crypto/citius-core/timestamp"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
-	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -84,8 +84,8 @@ type StoredPolicy struct {
 	Scope         PolicyScope            `protobuf:"varint,3,opt,name=scope,proto3,enum=caas.storage.v1.PolicyScope" json:"scope,omitempty"`
 	RulesJson     []byte                 `protobuf:"bytes,4,opt,name=rules_json,json=rulesJson,proto3" json:"rules_json,omitempty"` // opaque JSON blob — parsed by policy core
 	Version       string                 `protobuf:"bytes,5,opt,name=version,proto3" json:"version,omitempty"`
-	CreateTime    *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
-	UpdateTime    *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
+	CreateTime    *timestamp.Timestamp   `protobuf:"bytes,6,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	UpdateTime    *timestamp.Timestamp   `protobuf:"bytes,7,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
 	Labels        map[string]string      `protobuf:"bytes,8,rep,name=labels,proto3" json:"labels,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -156,14 +156,14 @@ func (x *StoredPolicy) GetVersion() string {
 	return ""
 }
 
-func (x *StoredPolicy) GetCreateTime() *timestamppb.Timestamp {
+func (x *StoredPolicy) GetCreateTime() *timestamp.Timestamp {
 	if x != nil {
 		return x.CreateTime
 	}
 	return nil
 }
 
-func (x *StoredPolicy) GetUpdateTime() *timestamppb.Timestamp {
+func (x *StoredPolicy) GetUpdateTime() *timestamp.Timestamp {
 	if x != nil {
 		return x.UpdateTime
 	}
@@ -181,7 +181,7 @@ var File_store_policy_proto protoreflect.FileDescriptor
 
 const file_store_policy_proto_rawDesc = "" +
 	"\n" +
-	"\x12store/policy.proto\x12\x0fcaas.storage.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1bbuf/validate/validate.proto\"\xbf\x03\n" +
+	"\x12store/policy.proto\x12\x0fcaas.storage.v1\x1a\x19timestamp/timestamp.proto\x1a\x1bbuf/validate/validate.proto\"\xc3\x03\n" +
 	"\fStoredPolicy\x12*\n" +
 	"\tpublic_id\x18\x01 \x01(\tB\r\xbaH\n" +
 	"r\b\x10\x05:\x04pol_R\bpublicId\x12\x1e\n" +
@@ -190,10 +190,10 @@ const file_store_policy_proto_rawDesc = "" +
 	"\x05scope\x18\x03 \x01(\x0e2\x1c.caas.storage.v1.PolicyScopeR\x05scope\x12\x1d\n" +
 	"\n" +
 	"rules_json\x18\x04 \x01(\fR\trulesJson\x12\x18\n" +
-	"\aversion\x18\x05 \x01(\tR\aversion\x12;\n" +
-	"\vcreate_time\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"createTime\x12;\n" +
-	"\vupdate_time\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"\aversion\x18\x05 \x01(\tR\aversion\x12=\n" +
+	"\vcreate_time\x18\x06 \x01(\v2\x1c.caas.timestamp.v1.TimestampR\n" +
+	"createTime\x12=\n" +
+	"\vupdate_time\x18\a \x01(\v2\x1c.caas.timestamp.v1.TimestampR\n" +
 	"updateTime\x12A\n" +
 	"\x06labels\x18\b \x03(\v2).caas.storage.v1.StoredPolicy.LabelsEntryR\x06labels\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
@@ -220,15 +220,15 @@ func file_store_policy_proto_rawDescGZIP() []byte {
 var file_store_policy_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
 var file_store_policy_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
 var file_store_policy_proto_goTypes = []any{
-	(PolicyScope)(0),              // 0: caas.storage.v1.PolicyScope
-	(*StoredPolicy)(nil),          // 1: caas.storage.v1.StoredPolicy
-	nil,                           // 2: caas.storage.v1.StoredPolicy.LabelsEntry
-	(*timestamppb.Timestamp)(nil), // 3: google.protobuf.Timestamp
+	(PolicyScope)(0),            // 0: caas.storage.v1.PolicyScope
+	(*StoredPolicy)(nil),        // 1: caas.storage.v1.StoredPolicy
+	nil,                         // 2: caas.storage.v1.StoredPolicy.LabelsEntry
+	(*timestamp.Timestamp)(nil), // 3: caas.timestamp.v1.Timestamp
 }
 var file_store_policy_proto_depIdxs = []int32{
 	0, // 0: caas.storage.v1.StoredPolicy.scope:type_name -> caas.storage.v1.PolicyScope
-	3, // 1: caas.storage.v1.StoredPolicy.create_time:type_name -> google.protobuf.Timestamp
-	3, // 2: caas.storage.v1.StoredPolicy.update_time:type_name -> google.protobuf.Timestamp
+	3, // 1: caas.storage.v1.StoredPolicy.create_time:type_name -> caas.timestamp.v1.Timestamp
+	3, // 2: caas.storage.v1.StoredPolicy.update_time:type_name -> caas.timestamp.v1.Timestamp
 	2, // 3: caas.storage.v1.StoredPolicy.labels:type_name -> caas.storage.v1.StoredPolicy.LabelsEntry
 	4, // [4:4] is the sub-list for method output_type
 	4, // [4:4] is the sub-list for method input_type

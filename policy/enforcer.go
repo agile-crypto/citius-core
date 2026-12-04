@@ -7,8 +7,8 @@ import (
 
 	core "github.com/agile-crypto/citius-core"
 	"github.com/agile-crypto/citius-core/errors"
+	"github.com/agile-crypto/citius-core/timestamp"
 	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 // Enforcer implements policy.Engine.
@@ -56,7 +56,7 @@ func (r *Enforcer) CreatePolicy(ctx context.Context, p *Policy) (*Policy, error)
 			"policy already exists: "+p.Name())
 	}
 	p = p.Clone()
-	now := timestamppb.New(r.now())
+	now := timestamp.New(r.now())
 	p.stored.Version = "1"
 	p.stored.CreateTime = now
 	p.stored.UpdateTime = proto.CloneOf(now)
@@ -118,8 +118,8 @@ func (r *Enforcer) UpdatePolicy(ctx context.Context, p *Policy, expectedVersion 
 	}
 	p = p.Clone()
 	p.stored.Version = strconv.FormatInt(stored.Version()+1, 10)
-	p.stored.CreateTime = stored.CreateTime()
-	p.stored.UpdateTime = timestamppb.New(r.now())
+	p.stored.CreateTime = stored.stored.GetCreateTime() // stored is a fresh read, owned here
+	p.stored.UpdateTime = timestamp.New(r.now())
 	if err := r.store.PutPolicy(ctx, p); err != nil {
 		return nil, errors.Wrap(ctx, op, err)
 	}

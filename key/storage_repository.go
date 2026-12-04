@@ -10,8 +10,8 @@ import (
 	"github.com/agile-crypto/citius-core/errors"
 	"github.com/agile-crypto/citius-core/storage"
 	storepb "github.com/agile-crypto/citius-core/store"
+	"github.com/agile-crypto/citius-core/timestamp"
 	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 type StorageRepository struct {
@@ -245,7 +245,7 @@ func (r *StorageRepository) putKey(ctx context.Context, value *Key, vetForWrite 
 	if old != nil {
 		return errors.New(ctx, op, errors.CodeAlreadyExists, "key already exists: "+value.PublicId)
 	}
-	now := timestamppb.Now()
+	now := timestamp.Now()
 	value.CreateTime = now
 	value.UpdateTime = now
 
@@ -279,7 +279,7 @@ func (r *StorageRepository) updateKey(ctx context.Context, value *Key, vetForWri
 	if old.Name != value.Name {
 		return errors.New(ctx, op, errors.CodeInvalidArgument, "key name cannot be updated")
 	}
-	value.UpdateTime = timestamppb.Now()
+	value.UpdateTime = timestamp.Now()
 	if err := put(ctx, r.keys, value.PublicId, value.Key); err != nil {
 		return errors.Wrap(ctx, op, err)
 	}
@@ -328,7 +328,7 @@ func (r *StorageRepository) putKeyVersion(ctx context.Context, value *Version, v
 	if old != nil {
 		return errors.New(ctx, op, errors.CodeAlreadyExists, "key version already exists: (keyId: "+value.KeyId+", version: "+fmt.Sprintf("%d", value.Version)+")")
 	}
-	now := timestamppb.Now()
+	now := timestamp.Now()
 	value.CreateTime = now
 	value.UpdateTime = now
 	return put(ctx, r.keyVersions, versionKey(value.KeyId, value.Version), value.KeyVersion)

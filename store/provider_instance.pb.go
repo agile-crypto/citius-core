@@ -8,9 +8,9 @@ package store
 
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
+	timestamp "github.com/agile-crypto/citius-core/timestamp"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
-	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -31,8 +31,8 @@ type StoredProviderInstance struct {
 	ProviderType  string                 `protobuf:"bytes,3,opt,name=provider_type,json=providerType,proto3" json:"provider_type,omitempty"` // "software", "hsm", ...
 	ConfigJson    []byte                 `protobuf:"bytes,4,opt,name=config_json,json=configJson,proto3" json:"config_json,omitempty"`       // opaque provider-specific config
 	IsDefault     bool                   `protobuf:"varint,5,opt,name=is_default,json=isDefault,proto3" json:"is_default,omitempty"`
-	CreateTime    *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
-	UpdateTime    *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
+	CreateTime    *timestamp.Timestamp   `protobuf:"bytes,6,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	UpdateTime    *timestamp.Timestamp   `protobuf:"bytes,7,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -102,14 +102,14 @@ func (x *StoredProviderInstance) GetIsDefault() bool {
 	return false
 }
 
-func (x *StoredProviderInstance) GetCreateTime() *timestamppb.Timestamp {
+func (x *StoredProviderInstance) GetCreateTime() *timestamp.Timestamp {
 	if x != nil {
 		return x.CreateTime
 	}
 	return nil
 }
 
-func (x *StoredProviderInstance) GetUpdateTime() *timestamppb.Timestamp {
+func (x *StoredProviderInstance) GetUpdateTime() *timestamp.Timestamp {
 	if x != nil {
 		return x.UpdateTime
 	}
@@ -120,7 +120,7 @@ var File_store_provider_instance_proto protoreflect.FileDescriptor
 
 const file_store_provider_instance_proto_rawDesc = "" +
 	"\n" +
-	"\x1dstore/provider_instance.proto\x12\x0fcaas.storage.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1bbuf/validate/validate.proto\"\xce\x02\n" +
+	"\x1dstore/provider_instance.proto\x12\x0fcaas.storage.v1\x1a\x19timestamp/timestamp.proto\x1a\x1bbuf/validate/validate.proto\"\xd2\x02\n" +
 	"\x16StoredProviderInstance\x12*\n" +
 	"\tpublic_id\x18\x01 \x01(\tB\r\xbaH\n" +
 	"r\b\x10\x05:\x04prv_R\bpublicId\x12\x1e\n" +
@@ -130,10 +130,10 @@ const file_store_provider_instance_proto_rawDesc = "" +
 	"\vconfig_json\x18\x04 \x01(\fR\n" +
 	"configJson\x12\x1d\n" +
 	"\n" +
-	"is_default\x18\x05 \x01(\bR\tisDefault\x12;\n" +
-	"\vcreate_time\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"createTime\x12;\n" +
-	"\vupdate_time\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"is_default\x18\x05 \x01(\bR\tisDefault\x12=\n" +
+	"\vcreate_time\x18\x06 \x01(\v2\x1c.caas.timestamp.v1.TimestampR\n" +
+	"createTime\x12=\n" +
+	"\vupdate_time\x18\a \x01(\v2\x1c.caas.timestamp.v1.TimestampR\n" +
 	"updateTimeB1Z/github.com/agile-crypto/citius-core/store;storeb\x06proto3"
 
 var (
@@ -151,11 +151,11 @@ func file_store_provider_instance_proto_rawDescGZIP() []byte {
 var file_store_provider_instance_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
 var file_store_provider_instance_proto_goTypes = []any{
 	(*StoredProviderInstance)(nil), // 0: caas.storage.v1.StoredProviderInstance
-	(*timestamppb.Timestamp)(nil),  // 1: google.protobuf.Timestamp
+	(*timestamp.Timestamp)(nil),    // 1: caas.timestamp.v1.Timestamp
 }
 var file_store_provider_instance_proto_depIdxs = []int32{
-	1, // 0: caas.storage.v1.StoredProviderInstance.create_time:type_name -> google.protobuf.Timestamp
-	1, // 1: caas.storage.v1.StoredProviderInstance.update_time:type_name -> google.protobuf.Timestamp
+	1, // 0: caas.storage.v1.StoredProviderInstance.create_time:type_name -> caas.timestamp.v1.Timestamp
+	1, // 1: caas.storage.v1.StoredProviderInstance.update_time:type_name -> caas.timestamp.v1.Timestamp
 	2, // [2:2] is the sub-list for method output_type
 	2, // [2:2] is the sub-list for method input_type
 	2, // [2:2] is the sub-list for extension type_name
