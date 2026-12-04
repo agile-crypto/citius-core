@@ -7,7 +7,7 @@ description: >
   a pull request of citius-core — "citius-core checks", "repository rules" —
   or as a configured review skill of an automated review agent.
 ---
-<!-- code-guardian-row: | citius-core-checks | agile-crypto/citius-core | .go,.proto | Citius Core Checks | -->
+<!-- code-guardian-row: | citius-core-checks | agile-crypto/citius-core | .go,.proto,.mod,.yml | Citius Core Checks | -->
 
 # Citius Core checks
 
