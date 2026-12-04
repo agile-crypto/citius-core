@@ -1,4 +1,4 @@
-// Package sqlite opens the storage layer (internal/db) on SQLite.
+// Package sqlite opens the SQL storage layer (sqlstore/db) on SQLite.
 //
 // It is the only package that links the SQLite driver (mattn/go-sqlite3,
 // through gorm.io/driver/sqlite, which requires cgo): a binary that never
@@ -20,7 +20,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/agile-crypto/citius-core/errors"
-	"github.com/agile-crypto/citius-server/internal/db"
+	"github.com/agile-crypto/citius-core/sqlstore/db"
 )
 
 // Open opens a SQLite database from a file DSN and returns a ready [db.DB].
@@ -40,7 +40,10 @@ type driver struct {
 	dialector gorm.Dialector
 }
 
-func (driver) Dialect() db.Dialect { return db.DialectSQLite }
+// Name is the dialect name the SQLite driver reports through Dialect.
+const Name = "sqlite"
+
+func (driver) Dialect() string { return Name }
 
 func (d driver) Dialector() gorm.Dialector { return d.dialector }
 

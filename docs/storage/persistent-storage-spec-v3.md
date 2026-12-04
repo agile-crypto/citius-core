@@ -124,8 +124,8 @@ type Handle interface {
     // IsTx reports whether the handle is transaction-scoped.
     IsTx() bool
 
-    // Dialect reports the active dialect, for the portability rules of §5.2.
-    Dialect() Dialect
+    // Dialect reports the active dialect, (eg. "postgres" or "sqlite")
+    Dialect() string
 }
 
 type TxHandler func(ctx context.Context, tx Handle) error
@@ -157,7 +157,7 @@ with, which is what scopes error classification to that dialect by construction:
 
 ```go
 type Driver interface {
-    Dialect() Dialect                         // reported by Handle.Dialect
+    Dialect() string                          // "postgres" or "sqlite"
     Dialector() gorm.Dialector
     ClassifyError(err error) errors.Code      // the dialect's vocabulary, or CodeUnknown
     CheckTxOptions(ctx, TxOptions) error      // refuse what the dialect cannot provide

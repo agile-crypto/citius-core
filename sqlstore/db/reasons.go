@@ -14,18 +14,16 @@ import (
 // (errors.IsConflict, errors.IsFailedPrecondition), and on the reason with
 // stderrors.Is when they need the detail. A reason is never a new errors.Code.
 //
+// A lost compare-and-swap is not here: it is backend-neutral, so it is a core
+// code, errors.CodeStaleVersion, which [CheckRows] returns with no reason.
+//
 //	Sentinel                  Core code               Produced by
-//	ErrStaleVersion           CodeConflict            CheckRows (guarded, 0 rows)
 //	ErrSerializationFailure   CodeConflict            PostgreSQL 40001, SQLite BUSY/LOCKED
 //	ErrDeadlock               CodeConflict            PostgreSQL 40P01
 //	ErrForeignKeyViolated     CodeFailedPrecondition  gorm.ErrForeignKeyViolated, PostgreSQL 23503
 //	ErrMultipleRecords        CodeInternal            reserved; no producer today
 //	ErrRollbackFailed         the cause's code        a ROLLBACK that itself failed
 var (
-	// ErrStaleVersion: a version-guarded statement matched no row, because the
-	// row was changed or removed concurrently. Re-read and retry.
-	ErrStaleVersion = stderrors.New("db: stale version")
-
 	// ErrSerializationFailure: the database aborted the transaction to keep it
 	// serializable (PostgreSQL 40001), or SQLite could not obtain the writer lock
 	// in time (BUSY, LOCKED). Retry the whole unit of work.

@@ -49,8 +49,8 @@ type Handle interface {
 	// IsTx reports whether the handle is transaction-scoped.
 	IsTx() bool
 
-	// Dialect reports the active dialect, for the portability rules of spec §5.2.
-	Dialect() Dialect
+	// Dialect reports the active dialect, eg. "postgres" or "sqlite"
+	Dialect() string
 }
 
 var _ Handle = (*DB)(nil)

@@ -10,29 +10,18 @@ import (
 	stderrors "errors"
 	"fmt"
 	"log/slog"
-	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
-	gormpostgres "gorm.io/driver/postgres"
 	gormsqlite "gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 
 	"github.com/agile-crypto/citius-core/errors"
-	"github.com/agile-crypto/citius-server/internal/db"
-	"github.com/agile-crypto/citius-server/internal/db/postgres"
-	"github.com/agile-crypto/citius-server/internal/db/sqlite"
+	"github.com/agile-crypto/citius-core/sqlstore/db"
+	"github.com/agile-crypto/citius-core/sqlstore/sqlite"
 )
-
-// unreachablePostgres returns a dialector for a port nothing listens on.
-const unreachablePostgresDSN = "host=127.0.0.1 port=1 user=nobody password=nobody dbname=nothing sslmode=disable connect_timeout=2"
-
-func unreachablePostgres(t *testing.T) db.Driver {
-	t.Helper()
-	return postgres.NewDriver(gormpostgres.New(gormpostgres.Config{DSN: unreachablePostgresDSN}))
-}
 
 // retryableErr builds an error the default classifier retries, so a handler can
 // simulate a lost race without provoking a real one.
@@ -60,16 +49,6 @@ func userExists(t *testing.T, g *gorm.DB, id string) bool {
 	return n > 0
 }
 
-// showSetting reads a PostgreSQL run-time setting on h's connection.
-func showSetting(t *testing.T, ctx context.Context, h db.Handle, name string) string {
-	t.Helper()
-	var value string
-	require.NoError(t, h.Execute(ctx, func(tx *gorm.DB) error {
-		return tx.Raw("SHOW " + name).Scan(&value).Error
-	}))
-	return value
-}
-
 // ---------------------------------------------------------------------------
 // Construction and lifecycle
 // ---------------------------------------------------------------------------
@@ -79,22 +58,27 @@ func TestNew_Success(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = h.Close() })
 
-	require.Equal(t, db.DialectSQLite, h.Dialect())
+	require.Equal(t, sqlite.Name, h.Dialect())
 	require.False(t, h.IsTx())
-}
-
-// An undialable dialector yields CodeUnavailable and a nil *db.DB, so a caller can
-// never hold a handle that was never live.
-func TestNew_UnreachableTarget_Unavailable(t *testing.T) {
-	h, err := db.New(context.Background(), unreachablePostgres(t))
-
-	require.Error(t, err)
-	require.Nil(t, h)
-	require.True(t, errors.IsUnavailable(err), "want unavailable, got %v", err)
 }
 
 func TestNew_NilDriver_InvalidArgument(t *testing.T) {
 	h, err := db.New(context.Background(), nil)
+
+	require.Error(t, err)
+	require.Nil(t, h)
+	require.True(t, errors.IsInvalidArgument(err), "got %v", err)
+}
+
+// unnamedDriver is a working driver that reports no dialect name.
+type unnamedDriver struct{ db.Driver }
+
+func (unnamedDriver) Dialect() string { return "" }
+
+// A driver must name its dialect: Handle.Dialect is how repositories branch.
+func TestNew_UnnamedDialect_InvalidArgument(t *testing.T) {
+	d := unnamedDriver{sqlite.NewDriver(gormsqlite.Open(testDBPath(t, "unnamed")))}
+	h, err := db.New(context.Background(), d)
 
 	require.Error(t, err)
 	require.Nil(t, h)
@@ -132,7 +116,7 @@ func TestNew_InstallsLogger(t *testing.T) {
 
 type openTarget struct {
 	name    string
-	dialect db.Dialect
+	dialect string
 	open    func(ctx context.Context, dsn string, opt ...db.Option) (*db.DB, error)
 	dsn     func(t *testing.T) string
 	bad     string
@@ -140,18 +124,9 @@ type openTarget struct {
 
 func openTargets() []openTarget {
 	return []openTarget{
-		{"SQLite", db.DialectSQLite, sqlite.Open,
+		{"SQLite", sqlite.Name, sqlite.Open,
 			func(t *testing.T) string { return testDBPath(t, "open") },
 			"", // set per test: a directory, which SQLite can neither open nor create
-		},
-		{"PostgreSQL", db.DialectPostgres, postgres.Open,
-			func(t *testing.T) string {
-				if !postgresEnabled() {
-					t.Skipf("%s is not 1: skipping PostgreSQL integration test", envPostgres)
-				}
-				return postgresDSN()
-			},
-			unreachablePostgresDSN,
 		},
 	}
 }
@@ -408,7 +383,7 @@ func TestDoTx_RetriesStaleVersion(t *testing.T) {
 	require.NoError(t, h.DoTx(ctx, func(ctx context.Context, _ db.Handle) error {
 		calls++
 		if calls == 1 {
-			return errors.Wrap(ctx, "db.test", db.ErrStaleVersion, errors.WithCode(errors.CodeConflict))
+			return errors.New(ctx, "db.test", errors.CodeStaleVersion, "lost compare-and-swap")
 		}
 		return nil
 	}, db.WithBackoff(db.ConstBackoff{})))
@@ -550,7 +525,7 @@ func TestDoTx_HandleIsTransactionScoped(t *testing.T) {
 	require.NoError(t, h.DoTx(ctx, func(ctx context.Context, tx db.Handle) error {
 		require.NoError(t, create(ctx, tx, u))
 		require.True(t, tx.IsTx())
-		require.Equal(t, db.DialectSQLite, tx.Dialect())
+		require.Equal(t, sqlite.Name, tx.Dialect())
 		return nil
 	}))
 	require.True(t, userExists(t, g, u.PublicId))
@@ -647,14 +622,13 @@ func TestDoTx_WithNestedTransaction_OutsideTransaction_NoEffect(t *testing.T) {
 // DoTx — read-only and isolation
 // ---------------------------------------------------------------------------
 
-// A write in a read-only transaction fails as CodeInvalidArgument on both
-// dialects, and the connection is not left read-only for its next user.
+// A write in a read-only transaction fails as CodeInvalidArgument, and the connection is not left read-only for its next user.
 func TestDoTx_WithReadOnly_RejectsWrites(t *testing.T) {
 	ctx := context.Background()
 	for _, setup := range []struct {
 		name string
 		fn   func(t *testing.T, opt ...db.Option) (*db.DB, *gorm.DB)
-	}{{"SQLite", setupDB}, {"PostgreSQL", setupPostgresDB}} {
+	}{{"SQLite", setupDB}} {
 		t.Run(setup.name, func(t *testing.T) {
 			h, g := setup.fn(t, db.WithMaxOpenConns(1)) // one connection: the next user reuses it
 			users, _ := mustCreateSampleUsersWithRoles(t, g)
@@ -708,92 +682,6 @@ func TestDoTx_UnsupportedIsolation_NotImplemented(t *testing.T) {
 			require.True(t, errors.IsNotImplemented(err), "want not implemented, got %v", err)
 			require.False(t, ran)
 		})
-	}
-}
-
-// [PG] The requested isolation level is in effect from the first statement.
-func TestDoTx_WithTxIsolation_Applied(t *testing.T) {
-	ctx := context.Background()
-	tests := []struct {
-		level db.IsolationLevel
-		want  string
-	}{
-		{db.IsolationDefault, "read committed"},
-		{db.IsolationReadCommitted, "read committed"},
-		{db.IsolationRepeatableRead, "repeatable read"},
-		{db.IsolationSerializable, "serializable"},
-	}
-	for _, tc := range tests {
-		t.Run(tc.want, func(t *testing.T) {
-			h, _ := setupPostgresDB(t)
-			require.NoError(t, h.DoTx(ctx, func(ctx context.Context, tx db.Handle) error {
-				require.Equal(t, tc.want, showSetting(t, ctx, tx, "transaction_isolation"))
-				return nil
-			}, db.WithTxIsolation(tc.level)))
-		})
-	}
-}
-
-// [PG] READ ONLY DEFERRABLE implies read-only.
-func TestDoTx_ReadOnlyDeferrable_SetsDeferrable(t *testing.T) {
-	ctx := context.Background()
-	h, _ := setupPostgresDB(t)
-
-	require.NoError(t, h.DoTx(ctx, func(ctx context.Context, tx db.Handle) error {
-		require.Equal(t, "serializable", showSetting(t, ctx, tx, "transaction_isolation"))
-		require.Equal(t, "on", showSetting(t, ctx, tx, "transaction_read_only"))
-		require.Equal(t, "on", showSetting(t, ctx, tx, "transaction_deferrable"))
-		return nil
-	}, db.WithTxIsolation(db.IsolationReadOnlyDeferrable)))
-}
-
-// [PG] Two serializable transactions with a write skew: one is aborted with
-// 40001 and retried, and both writes land.
-func TestDoTx_Serializable_RetriesOn40001(t *testing.T) {
-	ctx := context.Background()
-	h, g := setupPostgresDB(t)
-	mustCreateDefaultRoles(t, g)
-
-	rows := []*User{
-		mustCreateUser(t, g, newUser("Alice", "admin")),
-		mustCreateUser(t, g, newUser("Bob", "admin")),
-	}
-	read := [2]chan struct{}{make(chan struct{}), make(chan struct{})}
-
-	var (
-		wg       sync.WaitGroup
-		errs     [2]error
-		attempts [2]int
-	)
-	for i := 0; i < 2; i++ {
-		wg.Add(1)
-		go func(i int) {
-			defer wg.Done()
-			mine, theirs := rows[i], rows[1-i]
-			errs[i] = h.DoTx(ctx, func(ctx context.Context, tx db.Handle) error {
-				attempts[i]++
-				if _, err := lookupUser(ctx, tx, theirs.PublicId); err != nil {
-					return err
-				}
-				if attempts[i] == 1 {
-					close(read[i])
-					<-read[1-i]
-				}
-				return tx.Execute(ctx, func(g *gorm.DB) error {
-					return g.Model(&User{}).Where("public_id = ?", mine.PublicId).
-						Update("email", fmt.Sprintf("skew-%d@example.com", i)).Error
-				})
-			}, db.WithTxIsolation(db.IsolationSerializable), db.WithRetryLimit(5),
-				db.WithBackoff(db.ConstBackoff{Wait: 5 * time.Millisecond}))
-		}(i)
-	}
-	wg.Wait()
-
-	require.NoError(t, errs[0])
-	require.NoError(t, errs[1])
-	require.Greater(t, attempts[0]+attempts[1], 2, "one transaction must have been retried")
-	for i, u := range rows {
-		require.Equal(t, fmt.Sprintf("skew-%d@example.com", i), requireUserRow(t, g, u.PublicId).Email)
 	}
 }
 
@@ -896,7 +784,7 @@ func TestDoTx_RollbackFailure_StillRetriesRetryableCause(t *testing.T) {
 // db.CheckRows
 // ---------------------------------------------------------------------------
 
-// A guarded update that matches no row is CodeConflict with ErrStaleVersion; an
+// A guarded update that matches no row is CodeStaleVersion; an
 // unguarded one is CodeNotFound; a matching one is nil. The two zero-row
 // meanings never collapse.
 func TestCheckRows(t *testing.T) {
@@ -917,13 +805,12 @@ func TestCheckRows(t *testing.T) {
 	require.NoError(t, db.CheckRows(ctx, update("public_id = ? AND version = ?", u.PublicId, u.Version), true))
 
 	err := db.CheckRows(ctx, update("public_id = ? AND version = ?", u.PublicId, u.Version+10), true)
-	require.True(t, errors.IsConflict(err), "got %v", err)
-	require.ErrorIs(t, err, db.ErrStaleVersion)
+	require.True(t, errors.IsStaleVersion(err), "got %v", err)
 	require.False(t, errors.IsNotFound(err))
 
 	err = db.CheckRows(ctx, update("public_id = ?", "usr_missing"), false)
 	require.True(t, errors.IsNotFound(err), "got %v", err)
-	require.NotErrorIs(t, err, db.ErrStaleVersion)
+	require.False(t, errors.IsStaleVersion(err))
 }
 
 // db.CheckRows returns a statement error as is; Execute, which it is called

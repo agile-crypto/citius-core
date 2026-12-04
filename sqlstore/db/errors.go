@@ -21,8 +21,8 @@ import (
 // errors.Code (CodeConflict, CodeNotFound, CodeUnavailable, ...), which is what
 // callers branch on and what the gRPC status is derived from. The reason, for
 // the conditions that have one, is a sentinel of this package (ErrDeadlock,
-// ErrStaleVersion, ... in reasons.go), matched with stderrors.Is when a caller
-// needs the detail. No storage-specific errors.Code exists.
+// ErrSerializationFailure, ... in reasons.go), matched with stderrors.Is when a
+// caller needs the detail. No SQL-specific errors.Code exists.
 //
 // Classification is split along the dialect line. This package classifies what
 // no dialect owns: GORM sentinels, context cancellation, database/sql and
@@ -46,7 +46,7 @@ import (
 //	already an *errors.Error                              → code preserved, Op extended
 //	anything else                                         → CodeInternal
 //
-// ErrStaleVersion is never produced by translation. A compare-and-swap that
+// CodeStaleVersion is never produced by translation. A compare-and-swap that
 // loses simply affects zero rows; only the repository knows whether a version
 // guard was in effect, and reports it through [CheckRows].
 
@@ -185,9 +185,10 @@ func classifyDriverMessage(err error) (Class, bool) {
 }
 
 // defaultRetryable is the retry classifier [Handle.DoTx] uses when the caller
-// supplies none. It reports true for CodeConflict, the conflicts a bounded retry
-// can genuinely resolve (a lost compare-and-swap, a serialization failure, a
-// deadlock), and false for everything else.
+// supplies none. It reports true for CodeConflict and CodeStaleVersion, the
+// conflicts a bounded retry can genuinely resolve (a serialization failure, a
+// deadlock, a lost compare-and-swap), and false for everything else. Codes are
+// flat, so both are checked.
 //
 // Notably it reports false for CodeUnavailable: a connection failure or an
 // exhausted retry budget is not resolved by retrying inside the same loop, and
@@ -196,7 +197,7 @@ func classifyDriverMessage(err error) (Class, bool) {
 // Callers replace this wholesale with [WithRetryable]; the layer never overrides
 // the caller's classifier.
 func defaultRetryable(err error) bool {
-	return errors.IsConflict(err)
+	return errors.IsConflict(err) || errors.IsStaleVersion(err)
 }
 
 // isRetryable applies the effective classifier for a resolved option set: the
@@ -215,13 +216,13 @@ func isRetryable(opts options, err error) bool {
 //
 // It returns res.Error when set, untranslated: CheckRows is called inside
 // [Handle.Execute], which translates whatever its function returns. Otherwise a
-// statement that affected no row is CodeConflict with reason [ErrStaleVersion]
-// when guarded is true (the statement carried a version predicate), and
+// statement that affected no row is CodeStaleVersion when guarded is true (the
+// statement carried a version predicate), and
 // CodeNotFound when it is false. The choice depends on whether a guard was
 // used, not on why no row matched: one UPDATE ... WHERE id = ? AND version = ?
 // cannot tell "no such row" from "stale version" (spec §5.3).
 //
-// CodeConflict is retried by the default [Handle.DoTx] classifier, so a
+// CodeStaleVersion is retried by the default [Handle.DoTx] classifier, so a
 // repository that returns it from a DoTx handler gets the whole unit of work
 // re-run.
 func CheckRows(ctx context.Context, res *gorm.DB, guarded bool) error {
@@ -237,8 +238,8 @@ func CheckRows(ctx context.Context, res *gorm.DB, guarded bool) error {
 		return nil
 	}
 	if guarded {
-		return errors.Wrap(ctx, op, ErrStaleVersion, errors.WithCode(errors.CodeConflict),
-			errors.WithMessage("version guard matched no row: the row was changed or removed concurrently"))
+		return errors.New(ctx, op, errors.CodeStaleVersion,
+			"version guard matched no row: the row was changed or removed concurrently")
 	}
 	return errors.New(ctx, op, errors.CodeNotFound, "no row matched")
 }

@@ -23,9 +23,9 @@ func (e *vetError) Error() string { return e.msg }
 
 // stubDriver is a [Driver] with no dialect vocabulary, for unit tests that need
 // a driver but no database.
-type stubDriver struct{ dialect Dialect }
+type stubDriver struct{ dialect string }
 
-func (s stubDriver) Dialect() Dialect                              { return s.dialect }
+func (s stubDriver) Dialect() string                               { return s.dialect }
 func (stubDriver) Dialector() gorm.Dialector                       { return nil }
 func (stubDriver) ClassifyError(error) (Class, bool)               { return Class{}, false }
 func (stubDriver) CheckTxOptions(context.Context, TxOptions) error { return nil }

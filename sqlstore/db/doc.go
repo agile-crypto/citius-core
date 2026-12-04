@@ -1,8 +1,8 @@
-// Package db is the thin storage layer of citius-server.
+// Package db is the thin SQL storage layer of citius-core.
 //
 // It owns the connection, the transaction boundary and the meaning of errors,
 // and hands repositories the *gorm.DB for everything else. The implementation
-// contract is internal/db/design-docs/persistent-storage-spec-v3.md.
+// contract is docs/storage/persistent-storage-spec-v3.md.
 //
 // # Scope
 //
@@ -18,7 +18,7 @@
 // # Quick start
 //
 //	// The binary chooses the dialect by importing its package:
-//	h, err := postgres.Open(ctx, dsn, // internal/db/postgres; or sqlite.Open
+//	h, err := sqlite.Open(ctx, dsn, // sqlstore/sqlite; or citius-server's postgres.Open
 //	    db.WithMaxOpenConns(25),
 //	    db.WithConnMaxLifetime(30*time.Minute),
 //	)
@@ -42,9 +42,9 @@
 //
 // # Import policy
 //
-// db may import internal/errors, the stdlib and gorm.io/gorm. It imports no
+// db may import citius-core/errors, the stdlib and gorm.io/gorm. It imports no
 // database driver: dialects plug in through [Driver], implemented by
-// internal/db/postgres and internal/db/sqlite, so a binary links a driver only
-// by importing its dialect package. It must NOT import any domain package (key,
+// sqlstore/sqlite here and by the PostgreSQL dialect in citius-server, so a
+// binary links a driver only by importing its dialect package. It must NOT import any domain package (key,
 // policy, provider, service, app, template, storage).
 package db

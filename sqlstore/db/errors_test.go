@@ -33,8 +33,8 @@ func codeOf(t *testing.T, err error) errors.Code {
 
 // drivers are the classification contexts every generic case must hold under:
 // no driver, and a driver that recognizes nothing. Dialect vocabularies are
-// tested in their own packages (internal/db/postgres, internal/db/sqlite).
-var drivers = []Driver{nil, stubDriver{dialect: DialectPostgres}, stubDriver{dialect: DialectSQLite}}
+// tested in their own packages (sqlstore/sqlite, and postgres in citius-server).
+var drivers = []Driver{nil, stubDriver{dialect: "postgres"}, stubDriver{dialect: "sqlite"}}
 
 // codeDriver classifies every error as code (ok false: recognizes nothing), to
 // observe where the driver stage sits in the order.
@@ -132,7 +132,7 @@ func TestWrapError_PreservesWrappedSentinel(t *testing.T) {
 	}
 }
 
-// 5.7 — no GORM or transport input produces ErrStaleVersion: it is not
+// 5.7 — no GORM or transport input produces CodeStaleVersion: it is not
 // recognizable from an error, and only the repository may assign it (CheckRows).
 func TestWrapError_NeverProducesStaleVersion(t *testing.T) {
 	inputs := []error{
@@ -146,7 +146,7 @@ func TestWrapError_NeverProducesStaleVersion(t *testing.T) {
 	for _, driver := range drivers {
 		for _, in := range inputs {
 			got := wrapError(context.Background(), "db.test", driver, in)
-			require.NotErrorIs(t, got, ErrStaleVersion,
+			require.False(t, errors.IsStaleVersion(got),
 				"input %v must not translate to a stale version", in)
 		}
 	}
@@ -242,7 +242,8 @@ func TestWrapError_ContextDeadlineExceeded(t *testing.T) {
 // 6.1
 func TestDefaultRetryable_RetriesConflicts(t *testing.T) {
 	require.True(t, defaultRetryable(errWith(errors.CodeConflict)), "CodeConflict must be retryable")
-	for _, reason := range []error{ErrStaleVersion, ErrSerializationFailure, ErrDeadlock} {
+	require.True(t, defaultRetryable(errWith(errors.CodeStaleVersion)), "CodeStaleVersion must be retryable")
+	for _, reason := range []error{ErrSerializationFailure, ErrDeadlock} {
 		err := errors.Wrap(context.Background(), "db.test", reason, errors.WithCode(errors.CodeConflict))
 		require.True(t, defaultRetryable(err), "%v must be retryable", reason)
 	}

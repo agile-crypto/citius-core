@@ -7,28 +7,6 @@ import (
 	"gorm.io/gorm"
 )
 
-// Dialect names the database dialect a [DB] runs on. It is what
-// [Handle.Dialect] reports, for the portability rules of spec §5.2.
-type Dialect int
-
-const (
-	DialectUnknown  Dialect = iota
-	DialectPostgres         // PostgreSQL, from internal/db/postgres
-	DialectSQLite           // SQLite, from internal/db/sqlite
-)
-
-// String returns the dialect name.
-func (d Dialect) String() string {
-	switch d {
-	case DialectPostgres:
-		return "postgres"
-	case DialectSQLite:
-		return "sqlite"
-	default:
-		return "unknown"
-	}
-}
-
 // TxOptions is the part of a transaction's configuration a [Driver] acts on.
 type TxOptions struct {
 	// Isolation is the requested isolation level.
@@ -38,7 +16,7 @@ type TxOptions struct {
 	ReadOnly bool
 }
 
-// Driver is what a dialect package (internal/db/postgres, internal/db/sqlite)
+// Driver is what a dialect package (sqlstore/sqlite, citius-server's postgres)
 // supplies to [New]: the GORM dialector and everything this package must not
 // know about a dialect.
 //
@@ -46,8 +24,12 @@ type TxOptions struct {
 // any binary that does not open that dialect: this package imports no driver,
 // and a binary links a driver only by importing its dialect package.
 type Driver interface {
-	// Dialect names the dialect.
-	Dialect() Dialect
+	// Dialect names the dialect: "postgres" or "sqlite". It is what
+	// [Handle.Dialect] reports, for the portability rules of spec §5.2. The
+	// names are owned by the dialect packages, which live in different
+	// repositories, so this package does not enumerate them; it only requires
+	// a non-empty name.
+	Dialect() string
 
 	// Dialector is the GORM dialector to open.
 	Dialector() gorm.Dialector

@@ -50,6 +50,50 @@ linters:
             - $gostd
             - google.golang.org/protobuf
             - github.com/agile-crypto/citius-core/errors
+        # sqlstore/db is the dialect-free SQL layer: no database driver, so a
+        # binary links a driver only by importing a dialect package (spec v3 §1).
+        sqlstore-db-no-driver:
+          list-mode: lax
+          files:
+            - '**/citius-core/sqlstore/db/*.go'
+            - '!$test'
+          deny:
+            - pkg: gorm.io/driver
+              desc: dialect drivers belong in a dialect package (sqlstore/sqlite, citius-server postgres)
+            - pkg: github.com/mattn/go-sqlite3
+              desc: the SQLite driver belongs in sqlstore/sqlite
+            - pkg: github.com/jackc/pgx
+              desc: the PostgreSQL driver belongs in citius-server
+        # sqlstore/ (the adapter) may import domain packages and sqlstore/db, but
+        # no dialect, so the binary chooses the driver.
+        sqlstore-no-dialect:
+          list-mode: lax
+          files:
+            - '**/citius-core/sqlstore/*.go'
+            - '!$test'
+          deny:
+            - pkg: github.com/agile-crypto/citius-core/sqlstore/sqlite
+              desc: the binary chooses the dialect, not the adapter
+            - pkg: gorm.io/driver
+              desc: the binary chooses the dialect, not the adapter
+        # Until sqlstore has its own go.mod (FI-2), "core links no GORM" is a
+        # package rule: nothing outside sqlstore/... imports GORM, a driver or
+        # sqlstore itself.
+        gorm-only-in-sqlstore:
+          list-mode: lax
+          files:
+            - '**/citius-core/**/*.go'
+            - '!**/citius-core/sqlstore/**'
+            - '!$test'
+          deny:
+            - pkg: gorm.io
+              desc: GORM is confined to sqlstore/... (reconciliation plan D9)
+            - pkg: github.com/mattn/go-sqlite3
+              desc: the SQLite driver is confined to sqlstore/sqlite
+            - pkg: github.com/jackc/pgx
+              desc: citius-core never links the PostgreSQL driver
+            - pkg: github.com/agile-crypto/citius-core/sqlstore
+              desc: domain packages never import the SQL adapter
         # errors/ is the absolute leaf — stdlib + gRPC status codes.
         errors-is-leaf:
           list-mode: strict

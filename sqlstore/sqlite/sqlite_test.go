@@ -7,13 +7,12 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/mattn/go-sqlite3"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
 	"github.com/agile-crypto/citius-core/errors"
-	"github.com/agile-crypto/citius-server/internal/db"
+	"github.com/agile-crypto/citius-core/sqlstore/db"
 )
 
 func TestClassifyError_ResultCodes(t *testing.T) {
@@ -50,11 +49,20 @@ func TestClassifyError_ResultCodes(t *testing.T) {
 // mistaken for anything here, and the message alone does not classify.
 func TestClassifyError_OnlyReadsResultCodes(t *testing.T) {
 	d := NewDriver(nil)
-	_, ok := d.ClassifyError(&pgconn.PgError{Code: "40001"})
+	_, ok := d.ClassifyError(&sqlStateError{code: "40001"})
 	require.False(t, ok)
 	_, ok = d.ClassifyError(stderrors.New("database is locked"))
 	require.False(t, ok)
 }
+
+// sqlStateError stands in for another dialect's error carrying a SQLSTATE, so
+// the test needs no PostgreSQL driver: citius-core never links pgx.
+type sqlStateError struct{ code string }
+
+func (e *sqlStateError) Error() string {
+	return "ERROR: could not serialize access (SQLSTATE " + e.code + ")"
+}
+func (e *sqlStateError) SQLState() string { return e.code }
 
 // A real BUSY reaches the classifier as a sqlite3.Error with its code intact.
 // Asserting only on fabricated values would keep passing if the driver stopped
@@ -100,7 +108,7 @@ func TestClassifyError_RealBusy(t *testing.T) {
 
 func TestDriver_TxOptions(t *testing.T) {
 	d := NewDriver(nil)
-	require.Equal(t, db.DialectSQLite, d.Dialect())
+	require.Equal(t, "sqlite", d.Dialect())
 
 	for _, tc := range []struct {
 		level db.IsolationLevel

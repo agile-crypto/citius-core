@@ -31,8 +31,8 @@ type DB struct {
 
 // New opens a database connection through driver and returns a ready [DB].
 //
-// Applications call the dialect package's Open (internal/db/postgres,
-// internal/db/sqlite), which builds the driver and calls New; New itself names no
+// Applications call the dialect package's Open (sqlstore/sqlite, or the
+// PostgreSQL dialect in citius-server), which builds the driver and calls New; New itself names no
 // database driver.
 //
 // It configures GORM (UTC clock, error translation, the slog logger), the
@@ -52,8 +52,8 @@ func New(ctx context.Context, driver Driver, opt ...Option) (*DB, error) {
 	if driver == nil || driver.Dialector() == nil {
 		return nil, errors.New(ctx, op, errors.CodeInvalidArgument, "driver must not be nil")
 	}
-	if driver.Dialect() == DialectUnknown {
-		return nil, errors.New(ctx, op, errors.CodeInvalidArgument, "driver reports an unknown dialect")
+	if driver.Dialect() == "" {
+		return nil, errors.New(ctx, op, errors.CodeInvalidArgument, "driver reports no dialect name")
 	}
 
 	opts := getOpts(opt...)
@@ -154,7 +154,7 @@ func (db *DB) Execute(ctx context.Context, fn func(tx *gorm.DB) error, opt ...Op
 func (db *DB) IsTx() bool { return db.tx != nil }
 
 // Dialect implements [Handle.Dialect].
-func (db *DB) Dialect() Dialect { return db.driver.Dialect() }
+func (db *DB) Dialect() string { return db.driver.Dialect() }
 
 // Underlying returns the connection pool's *gorm.DB, outside the circuit
 // breaker, the query timeout and error translation.

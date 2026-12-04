@@ -2,8 +2,9 @@ package db_test
 
 // Test helpers for the integration tests of package db.
 //
-// These tests live in package db_test so they can open both dialects through
-// internal/db/postgres and internal/db/sqlite, which import package db.
+// These tests live in package db_test so they can open SQLite through
+// sqlstore/sqlite, which imports package db. The PostgreSQL dialect lives in
+// citius-server, which runs its own integration tests against this package.
 //
 // # Arrange with raw GORM, act through the layer
 //
@@ -16,9 +17,7 @@ package db_test
 // # Test database
 //
 // Each test gets its own SQLite file under the temporary directory Go gives it,
-// auto-migrated for the models listed in [testModels]. PostgreSQL tests use the
-// shared test instance (internal/db/test/postgres.sh) and are skipped unless
-// POSTGRES=1.
+// auto-migrated for the models listed in [testModels].
 
 import (
 	"bytes"
@@ -29,7 +28,6 @@ import (
 	stderrors "errors"
 	"fmt"
 	"log/slog"
-	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -41,11 +39,10 @@ import (
 	gormsqlite "gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 
-	"github.com/agile-crypto/citius-server/internal/core"
-	"github.com/agile-crypto/citius-server/internal/db"
-	"github.com/agile-crypto/citius-server/internal/db/postgres"
-	"github.com/agile-crypto/citius-server/internal/db/sqlite"
-	testhelper "github.com/agile-crypto/citius-server/internal/db/test"
+	core "github.com/agile-crypto/citius-core"
+	"github.com/agile-crypto/citius-core/sqlstore/db"
+	testhelper "github.com/agile-crypto/citius-core/sqlstore/db/test"
+	"github.com/agile-crypto/citius-core/sqlstore/sqlite"
 )
 
 // ---------------------------------------------------------------------------
@@ -53,7 +50,7 @@ import (
 // ---------------------------------------------------------------------------
 
 // User is a GORM model used exclusively by tests, wrapping the proto in
-// internal/db/test. Its primary key is a prefixed ULID (e.g. "usr_01HX…") set by
+// sqlstore/db/test. Its primary key is a prefixed ULID (e.g. "usr_01HX…") set by
 // the caller, and it carries a version column so optimistic-locking options can
 // be exercised.
 type User struct {
@@ -72,7 +69,7 @@ func (u *User) VetForWrite(_ context.Context, _ core.WriteOp) error {
 	return nil
 }
 
-// Wraps the proto in internal/db/test. Its primary key is a UINT.
+// Wraps the proto in sqlstore/db/test. Its primary key is a UINT.
 type UserMetadata struct {
 	*testhelper.UserMetadata
 }
@@ -166,107 +163,6 @@ func setupDB(t *testing.T, opt ...db.Option) (*db.DB, *gorm.DB) {
 	t.Helper()
 
 	return openTestDB(t, "", opt...)
-}
-
-// ---------------------------------------------------------------------------
-// PostgreSQL test database
-// ---------------------------------------------------------------------------
-
-// Environment read by the [PG] tests. Everything defaults to the local
-// development container, so a developer with it running needs only POSTGRES=1.
-const (
-	envPostgres = "POSTGRES"
-
-	envPGHost     = "PGHOST"
-	envPGPort     = "PGPORT"
-	envPGUser     = "PGUSER"
-	envPGPassword = "PGPASSWORD"
-	envPGDatabase = "PGDATABASE"
-
-	defaultPGHost     = "127.0.0.1"
-	defaultPGPort     = "5433"
-	defaultPGUser     = "citius"
-	defaultPGPassword = "citius"
-	defaultPGDatabase = "citius_test"
-)
-
-// postgresEnabled reports whether the [PG] tests must run.
-//
-// The switch is binary and opt-in: POSTGRES=1 means a server is available and
-// every [PG] test is expected to run against it. Anything else skips them, so the
-// default `go test` run needs no external service.
-func postgresEnabled() bool {
-	return os.Getenv(envPostgres) == "1"
-}
-
-// envOr returns the environment value for key, or def when it is unset or empty.
-func envOr(key, def string) string {
-	if v := os.Getenv(key); v != "" {
-		return v
-	}
-	return def
-}
-
-// postgresDSN builds the connection string from the standard libpq variables.
-func postgresDSN() string {
-	return fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=disable",
-		envOr(envPGHost, defaultPGHost),
-		envOr(envPGPort, defaultPGPort),
-		envOr(envPGUser, defaultPGUser),
-		envOr(envPGPassword, defaultPGPassword),
-		envOr(envPGDatabase, defaultPGDatabase))
-}
-
-// pgTables are the tables the PostgreSQL tests own, derived from [testModels] so
-// the two cannot drift apart. Order is irrelevant: they are truncated in one
-// statement, with CASCADE.
-var pgTables = func() []string {
-	names := make([]string, 0, len(testModels))
-	for _, m := range testModels {
-		names = append(names, m.(interface{ TableName() string }).TableName())
-	}
-	return names
-}()
-
-// setupPostgresDB returns a *[db.DB] over the PostgreSQL test database, skipping the
-// test when POSTGRES is not 1.
-//
-// Unlike [setupDB] the database is shared rather than per-test, so the tables are
-// emptied on the way in as well as on the way out: a test must not inherit rows
-// from whichever test ran before it, and must not leave any behind.
-func setupPostgresDB(t *testing.T, opt ...db.Option) (*db.DB, *gorm.DB) {
-	t.Helper()
-
-	if !postgresEnabled() {
-		t.Skipf("%s is not 1: skipping PostgreSQL integration test", envPostgres)
-	}
-
-	h, err := postgres.Open(context.Background(), postgresDSN(), opt...)
-	if err != nil {
-		t.Fatalf("setupPostgresDB: open %s: %v", postgresDSN(), err)
-	}
-
-	if err := h.Underlying().AutoMigrate(testModels...); err != nil {
-		t.Fatalf("setupPostgresDB: AutoMigrate: %v", err)
-	}
-
-	truncatePostgres(t, h.Underlying())
-	t.Cleanup(func() {
-		truncatePostgres(t, h.Underlying())
-		_ = h.Close()
-	})
-
-	return h, h.Underlying()
-}
-
-// truncatePostgres empties the test tables.
-func truncatePostgres(t *testing.T, g *gorm.DB) {
-	t.Helper()
-
-	stmt := "TRUNCATE " + strings.Join(pgTables, ", ") + " RESTART IDENTITY CASCADE"
-	if err := g.Exec(stmt).Error; err != nil {
-		t.Fatalf("truncatePostgres: %v", err)
-	}
 }
 
 // ---------------------------------------------------------------------------

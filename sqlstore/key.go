@@ -3,28 +3,28 @@ package sqlstore
 import (
 	"context"
 
-	wrapping "github.com/hashicorp/go-kms-wrapping/v2"
-
 	"github.com/agile-crypto/citius-core/errors"
-	"github.com/agile-crypto/citius-server/internal/db"
-	"github.com/agile-crypto/citius-server/internal/key"
+	"github.com/agile-crypto/citius-core/key"
+	"github.com/agile-crypto/citius-core/sqlstore/db"
 )
 
 // KeyRepository implements key.Repository on the storage layer.
 //
 // Not implemented yet (spec v3 §10, phase D): every method returns
 // CodeNotImplemented.
+//
+// How key material is protected at rest (the wrapper, and the AAD and MAC of the
+// row format) is decided with the implementation, so the constructor takes only
+// the handle for now.
 type KeyRepository struct {
-	handle  db.Handle
-	wrapper wrapping.Wrapper
+	handle db.Handle
 }
 
 var _ key.Repository = (*KeyRepository)(nil)
 
-// NewKeyRepository returns a KeyRepository over handle. wrapper encrypts and
-// decrypts key material at rest.
-func NewKeyRepository(handle db.Handle, wrapper wrapping.Wrapper) *KeyRepository {
-	return &KeyRepository{handle: handle, wrapper: wrapper}
+// NewKeyRepository returns a KeyRepository over handle.
+func NewKeyRepository(handle db.Handle) *KeyRepository {
+	return &KeyRepository{handle: handle}
 }
 
 func notImplemented(ctx context.Context, op errors.Op) error {
@@ -48,9 +48,7 @@ func (r *KeyRepository) ListKeys(ctx context.Context) ([]*key.Key, error) {
 	return nil, notImplemented(ctx, "sqlstore.(KeyRepository).ListKeys")
 }
 
-// ListKeysWithPrefix returns all stored keys under prefix. It is part of
-// citius-core's key.ReadOnlyRepository, which this type implements once the SQL
-// adapter moves onto citius-core's key package.
+// ListKeysWithPrefix implements key.ReadOnlyRepository.
 func (r *KeyRepository) ListKeysWithPrefix(ctx context.Context, _ string) ([]*key.Key, error) {
 	return nil, notImplemented(ctx, "sqlstore.(KeyRepository).ListKeysWithPrefix")
 }

@@ -25,7 +25,7 @@ func errWith(code errors.Code) error {
 // a core-coded error, never a code of its own.
 func TestReasons_DistinctAndUncoded(t *testing.T) {
 	reasons := []error{
-		ErrStaleVersion, ErrSerializationFailure, ErrDeadlock,
+		ErrSerializationFailure, ErrDeadlock,
 		ErrForeignKeyViolated, ErrMultipleRecords, ErrRollbackFailed,
 	}
 	for i, a := range reasons {
@@ -73,7 +73,7 @@ func TestWrapError_ReasonAndCode(t *testing.T) {
 func TestWrapError_GenericMeaningHasNoReason(t *testing.T) {
 	got := wrapError(context.Background(), "db.test", nil, gorm.ErrRecordNotFound)
 	require.True(t, errors.IsNotFound(got))
-	for _, r := range []error{ErrStaleVersion, ErrSerializationFailure, ErrDeadlock, ErrForeignKeyViolated} {
+	for _, r := range []error{ErrSerializationFailure, ErrDeadlock, ErrForeignKeyViolated} {
 		require.NotErrorIs(t, got, r)
 	}
 }
@@ -86,17 +86,19 @@ func TestWrapError_MessageFormat(t *testing.T) {
 	require.Equal(t, "db.(DB).Execute: db: deadlock: ERROR: deadlock detected (SQLSTATE 40P01)", got.Error())
 }
 
-// A stale version from CheckRows is CodeConflict, distinct from not-found.
-func TestCheckRows_StaleVersionIsConflict(t *testing.T) {
+// A stale version from CheckRows is CodeStaleVersion, distinct from not-found
+// and from CodeConflict, and retried by default.
+func TestCheckRows_StaleVersionCode(t *testing.T) {
 	err := CheckRows(context.Background(), &gorm.DB{Statement: &gorm.Statement{}}, true)
-	require.True(t, errors.IsConflict(err))
-	require.ErrorIs(t, err, ErrStaleVersion)
+	require.True(t, errors.IsStaleVersion(err))
+	require.False(t, errors.IsConflict(err), "codes are flat")
 	require.False(t, errors.IsNotFound(err), "the defect v1 shipped: stale version read as gone")
+	require.True(t, defaultRetryable(err))
 	require.Equal(t, codes.Aborted, errors.GRPCCode(err))
 
 	err = CheckRows(context.Background(), &gorm.DB{Statement: &gorm.Statement{}}, false)
 	require.True(t, errors.IsNotFound(err))
-	require.NotErrorIs(t, err, ErrStaleVersion)
+	require.False(t, errors.IsStaleVersion(err))
 }
 
 // A failed rollback carries the cause's code (plan §2.3: inherited), with
@@ -131,7 +133,7 @@ func TestFailedRollback_InheritsCauseCode(t *testing.T) {
 // classDriver classifies every error as the given class.
 type classDriver struct{ class Class }
 
-func (classDriver) Dialect() Dialect                                      { return DialectPostgres }
+func (classDriver) Dialect() string                                       { return "postgres" }
 func (classDriver) Dialector() gorm.Dialector                             { return nil }
 func (d classDriver) ClassifyError(error) (Class, bool)                   { return d.class, true }
 func (classDriver) CheckTxOptions(context.Context, TxOptions) error       { return nil }
