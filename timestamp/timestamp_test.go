@@ -1,6 +1,7 @@
 package timestamp
 
 import (
+	"context"
 	"fmt"
 	"os/exec"
 	"path/filepath"
@@ -13,6 +14,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 	"gorm.io/gorm/logger"
 	"gorm.io/gorm/schema"
 )
@@ -141,27 +143,31 @@ func openDB(t *testing.T) *gorm.DB {
 
 func take(t *testing.T, g *gorm.DB, id string) row {
 	t.Helper()
-	var r row
-	require.NoError(t, g.Take(&r, "public_id = ?", id).Error)
+	r, err := gorm.G[row](g).Where("public_id = ?", id).Take(context.Background())
+	require.NoError(t, err)
 	return r
 }
 
 // TestGORM runs on SQLite only: the PostgreSQL dialect lives in citius-server,
 // so the timestamptz column is checked there.
 func TestGORM(t *testing.T) {
+	ctx := context.Background()
 	for _, dialect := range []string{"sqlite"} {
 		t.Run(dialect, func(t *testing.T) {
 			g := openDB(t)
 
 			t.Run("column type", func(t *testing.T) {
 				var colType string
-				g.Raw(`SELECT type FROM pragma_table_info('core_timestamp_rows') WHERE name = 'create_time'`).Scan(&colType)
+				// gorm-classic: no model
+				require.NoError(t, g.WithContext(ctx).
+					Raw(`SELECT type FROM pragma_table_info(?) WHERE name = ?`, "core_timestamp_rows", "create_time").
+					Scan(&colType).Error)
 				require.Equal(t, "datetime", colType)
 			})
 
 			t.Run("autoCreateTime stamps both times on insert", func(t *testing.T) {
 				r := &row{PublicID: "create", Name: "a"}
-				require.NoError(t, g.Create(r).Error)
+				require.NoError(t, gorm.G[row](g).Create(ctx, r))
 				require.False(t, r.CreateTime.IsZero())
 				require.Equal(t, r.CreateTime.AsTime(), r.UpdateTime.AsTime())
 
@@ -173,49 +179,100 @@ func TestGORM(t *testing.T) {
 
 			t.Run("an explicit value is kept", func(t *testing.T) {
 				explicit := New(time.Date(2025, 6, 7, 8, 9, 10, 0, time.UTC))
-				require.NoError(t, g.Create(&row{PublicID: "explicit", Name: "b", CreateTime: explicit}).Error)
+				require.NoError(t, gorm.G[row](g).Create(ctx, &row{PublicID: "explicit", Name: "b", CreateTime: explicit}))
 				require.Equal(t, explicit.AsTime(), take(t, g, "explicit").CreateTime.AsTime())
 			})
 
-			t.Run("autoUpdateTime on a map update leaves create_time alone", func(t *testing.T) {
-				require.NoError(t, g.Create(&row{PublicID: "map", Name: "c"}).Error)
-				before := take(t, g, "map")
-				time.Sleep(2 * time.Millisecond)
-
-				require.NoError(t, g.Model(&row{PublicID: "map"}).Updates(map[string]any{"name": "c2"}).Error)
-				after := take(t, g, "map")
-				require.True(t, after.UpdateTime.AsTime().After(before.UpdateTime.AsTime()))
-				require.Equal(t, before.CreateTime.AsTime(), after.CreateTime.AsTime())
-			})
-
-			t.Run("autoUpdateTime on Save", func(t *testing.T) {
-				require.NoError(t, g.Create(&row{PublicID: "save", Name: "d"}).Error)
-				r := take(t, g, "save")
-				before := r.UpdateTime.AsTime()
-				time.Sleep(2 * time.Millisecond)
-
-				r.Name = "d2"
-				require.NoError(t, g.Save(&r).Error)
-				require.True(t, take(t, g, "save").UpdateTime.AsTime().After(before))
-			})
-
 			t.Run("setting and clearing a nullable time", func(t *testing.T) {
-				require.NoError(t, g.Create(&row{PublicID: "null", Name: "e"}).Error)
+				require.NoError(t, gorm.G[row](g).Create(ctx, &row{PublicID: "null", Name: "e"}))
 				when := New(time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC))
 
-				require.NoError(t, g.Model(&row{PublicID: "null"}).Update("destroy_time", when).Error)
+				_, err := gorm.G[row](g).Where("public_id = ?", "null").Update(ctx, "destroy_time", when)
+				require.NoError(t, err)
 				require.Equal(t, when.AsTime(), take(t, g, "null").DestroyTime.AsTime())
 
-				require.NoError(t, g.Model(&row{PublicID: "null"}).Update("destroy_time", nil).Error)
+				_, err = gorm.G[row](g).Where("public_id = ?", "null").Update(ctx, "destroy_time", nil)
+				require.NoError(t, err)
 				require.Nil(t, take(t, g, "null").DestroyTime)
 			})
 
 			t.Run("range filters with a wrapper argument", func(t *testing.T) {
-				var n int64
-				require.NoError(t, g.Model(&row{}).Where("public_id = ? AND create_time >= ?",
-					"create", New(time.Now().Add(-time.Hour))).Count(&n).Error)
+				n, err := gorm.G[row](g).Where("public_id = ? AND create_time >= ?",
+					"create", New(time.Now().Add(-time.Hour))).Count(ctx, "*")
+				require.NoError(t, err)
 				require.Equal(t, int64(1), n)
 			})
 		})
 	}
+}
+
+// TestGORM_UpdateStamping pins which update forms GORM stamps update_time on.
+// AGENTS.md rule 6 and spec §4.4 rule 6 rest on it: a partial update uses the
+// classic Updates with a map because it is stamped and writes zero values, and
+// an explicit SET clause is not stamped. A GORM upgrade that changes any row of
+// this table must fail here, not in a row MAC.
+func TestGORM_UpdateStamping(t *testing.T) {
+	ctx := context.Background()
+	g := openDB(t)
+
+	tests := []struct {
+		name    string
+		update  func(id string) (int, error)
+		stamped bool
+	}{
+		{"classic Updates(map), the partial-update standard", func(id string) (int, error) {
+			res := g.WithContext(ctx).Model(&row{}).Where("public_id = ?", id).
+				Updates(map[string]any{"name": "updated"})
+			return int(res.RowsAffected), res.Error
+		}, true},
+		{"generic Update(col, v)", func(id string) (int, error) {
+			return gorm.G[row](g).Where("public_id = ?", id).Update(ctx, "name", "updated")
+		}, true},
+		{"generic Updates(T)", func(id string) (int, error) {
+			return gorm.G[row](g).Where("public_id = ?", id).Updates(ctx, row{Name: "updated"})
+		}, true},
+		{"generic Set(...).Update: explicit SET, not stamped", func(id string) (int, error) {
+			return gorm.G[row](g).Where("public_id = ?", id).
+				Set(clause.Assignment{Column: clause.Column{Name: "name"}, Value: "updated"}).Update(ctx)
+		}, false},
+	}
+	for i, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			id := fmt.Sprintf("stamp-%d", i)
+			require.NoError(t, gorm.G[row](g).Create(ctx, &row{PublicID: id, Name: "orig"}))
+			before := take(t, g, id)
+			time.Sleep(2 * time.Millisecond)
+
+			n, err := tc.update(id)
+			require.NoError(t, err)
+			require.Equal(t, 1, n)
+
+			after := take(t, g, id)
+			require.Equal(t, "updated", after.Name, "the update was applied")
+			require.Equal(t, before.CreateTime.AsTime(), after.CreateTime.AsTime(), "create_time is never rewritten")
+			if tc.stamped {
+				require.True(t, after.UpdateTime.AsTime().After(before.UpdateTime.AsTime()), "update_time must be stamped")
+			} else {
+				require.Equal(t, before.UpdateTime.AsTime(), after.UpdateTime.AsTime(), "an explicit SET is not stamped")
+			}
+		})
+	}
+}
+
+// The classic Updates(map) writes zero values; the generic Updates(T) skips
+// them. This is the other half of why partial updates use the map form.
+func TestGORM_UpdateZeroValues(t *testing.T) {
+	ctx := context.Background()
+	g := openDB(t)
+
+	require.NoError(t, gorm.G[row](g).Create(ctx, &row{PublicID: "zero-map", Name: "a"}))
+	res := g.WithContext(ctx).Model(&row{}).Where("public_id = ?", "zero-map").
+		Updates(map[string]any{"name": ""})
+	require.NoError(t, res.Error)
+	require.Equal(t, "", take(t, g, "zero-map").Name, "the map writes the zero value")
+
+	require.NoError(t, gorm.G[row](g).Create(ctx, &row{PublicID: "zero-generic", Name: "a"}))
+	_, err := gorm.G[row](g).Where("public_id = ?", "zero-generic").Updates(ctx, row{Name: ""})
+	require.NoError(t, err)
+	require.Equal(t, "a", take(t, g, "zero-generic").Name, "the generic struct form skips the zero value")
 }

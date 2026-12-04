@@ -219,7 +219,7 @@ func (db *DB) runInTx(ctx context.Context, handler TxHandler, opts options) erro
 			_ = rollbackFn()
 			return wrapError(ctx, op, db.driver, err)
 		}
-		if err := tx.Commit().Error; err != nil {
+		if err := tx.Commit().Error; err != nil { // gorm-classic: transaction plumbing
 			return wrapError(ctx, op, db.driver, err)
 		}
 	}
@@ -233,14 +233,14 @@ func (db *DB) beginAttempt(ctx context.Context, op errors.Op, txOpts TxOptions, 
 
 	if nested {
 		spName := fmt.Sprintf("sp_%d", new(maphash.Hash).Sum64())
-		tx = tx.SavePoint(spName)
+		tx = tx.SavePoint(spName) // gorm-classic: transaction plumbing (Transaction drops rollback errors)
 		if tx.Error != nil {
 			return nil, nil, wrapError(ctx, op, db.driver, tx.Error)
 		}
-		return tx, func() error { return tx.RollbackTo(spName).Error }, nil
+		return tx, func() error { return tx.RollbackTo(spName).Error }, nil // gorm-classic: transaction plumbing
 	}
 
-	tx = tx.Begin(db.driver.SQLTxOptions(txOpts))
+	tx = tx.Begin(db.driver.SQLTxOptions(txOpts)) // gorm-classic: transaction plumbing (Transaction drops rollback errors)
 	if tx.Error != nil {
 		return nil, nil, wrapError(ctx, op, db.driver, tx.Error)
 	}
@@ -248,7 +248,7 @@ func (db *DB) beginAttempt(ctx context.Context, op errors.Op, txOpts TxOptions, 
 		// Undo connection-level state before the connection goes back to the
 		// pool (SQLite's query_only), then roll back.
 		resetErr := db.driver.BeforeEnd(ctx, tx, txOpts)
-		return stderrors.Join(tx.Rollback().Error, resetErr)
+		return stderrors.Join(tx.Rollback().Error, resetErr) // gorm-classic: transaction plumbing
 	}, nil
 }
 

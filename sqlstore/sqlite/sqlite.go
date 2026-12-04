@@ -71,7 +71,7 @@ func Open(ctx context.Context, dsn string, opt ...db.Option) (*db.DB, error) {
 	if err != nil {
 		return nil, errors.Wrap(ctx, op, err)
 	}
-	if err := verifySettings(ctx, h.Underlying()); err != nil {
+	if err := h.Execute(ctx, verifySettings); err != nil {
 		_ = h.Close()
 		return nil, errors.Wrap(ctx, op, err)
 	}
@@ -120,7 +120,7 @@ func verifySettings(ctx context.Context, g *gorm.DB) error {
 	const op errors.Op = "sqlite.verifySettings"
 
 	var mode string
-	if err := g.Raw("PRAGMA journal_mode").Scan(&mode).Error; err != nil {
+	if err := g.WithContext(ctx).Raw("PRAGMA journal_mode").Scan(&mode).Error; err != nil { // gorm-classic: no model
 		return errors.Wrap(ctx, op, err, errors.WithCode(errors.CodeUnavailable))
 	}
 	if !strings.EqualFold(mode, "wal") {
@@ -128,7 +128,7 @@ func verifySettings(ctx context.Context, g *gorm.DB) error {
 			"journal_mode is %q, want wal (an in-memory database cannot use WAL)", mode)
 	}
 	var fk int
-	if err := g.Raw("PRAGMA foreign_keys").Scan(&fk).Error; err != nil {
+	if err := g.WithContext(ctx).Raw("PRAGMA foreign_keys").Scan(&fk).Error; err != nil { // gorm-classic: no model
 		return errors.Wrap(ctx, op, err, errors.WithCode(errors.CodeUnavailable))
 	}
 	if fk != 1 {
@@ -186,22 +186,22 @@ func (driver) SQLTxOptions(db.TxOptions) *sql.TxOptions { return &sql.TxOptions{
 
 // AfterBegin enforces read-only with PRAGMA query_only. The driver accepts a
 // read-only transaction and then executes writes in it.
-func (driver) AfterBegin(_ context.Context, tx *gorm.DB, opts db.TxOptions) error {
+func (driver) AfterBegin(ctx context.Context, tx *gorm.DB, opts db.TxOptions) error {
 	if !opts.ReadOnly {
 		return nil
 	}
-	return tx.Exec("PRAGMA query_only = ON").Error
+	return tx.WithContext(ctx).Exec("PRAGMA query_only = ON").Error // gorm-classic: no model
 }
 
 // BeforeEnd clears query_only before COMMIT or ROLLBACK. The pragma belongs to
 // the connection, not to the transaction, so leaving it set would make the
 // pooled connection read-only for its next user. PRAGMA is not transactional
 // in SQLite, so it runs while the transaction is still open.
-func (driver) BeforeEnd(_ context.Context, tx *gorm.DB, opts db.TxOptions) error {
+func (driver) BeforeEnd(ctx context.Context, tx *gorm.DB, opts db.TxOptions) error {
 	if !opts.ReadOnly {
 		return nil
 	}
-	return tx.Exec("PRAGMA query_only = OFF").Error
+	return tx.WithContext(ctx).Exec("PRAGMA query_only = OFF").Error // gorm-classic: no model
 }
 
 // classifyResultCode maps a SQLite result code to a [db.Class]. The extended

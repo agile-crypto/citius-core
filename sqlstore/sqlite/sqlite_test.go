@@ -87,18 +87,18 @@ func TestClassifyError_RealBusy(t *testing.T) {
 	holder, err := Open(ctx, dsn)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = holder.Close() })
-	require.NoError(t, holder.Underlying().Exec("CREATE TABLE t (id TEXT PRIMARY KEY)").Error)
+	require.NoError(t, holder.Underlying().Exec("CREATE TABLE t (id TEXT PRIMARY KEY)").Error) // gorm-classic: schema arrangement
 
 	other, err := Open(ctx, dsn)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = other.Close() })
 
-	tx := holder.Underlying().Begin()
+	tx := holder.Underlying().Begin() // gorm-classic: a transaction held open across the test
 	require.NoError(t, tx.Error)
 	t.Cleanup(func() { _ = tx.Rollback() })
-	require.NoError(t, tx.Exec("INSERT INTO t VALUES ('a')").Error)
+	require.NoError(t, tx.WithContext(ctx).Exec("INSERT INTO t VALUES ('a')").Error) // gorm-classic: no model
 
-	busy := other.Underlying().Exec("INSERT INTO t VALUES ('b')").Error
+	busy := other.Underlying().WithContext(ctx).Exec("INSERT INTO t VALUES ('b')").Error // gorm-classic: no model
 	require.Error(t, busy, "the second writer must be refused while the first holds the lock")
 
 	var sqliteErr sqlite3.Error
@@ -110,7 +110,9 @@ func TestClassifyError_RealBusy(t *testing.T) {
 
 	// And through the layer: Execute translates it to CodeUnavailable, with the
 	// driver's own error reachable for a caller that needs to tell busy apart.
-	err = other.Execute(ctx, func(g *gorm.DB) error { return g.Exec("INSERT INTO t VALUES ('c')").Error })
+	err = other.Execute(ctx, func(ctx context.Context, g *gorm.DB) error {
+		return g.WithContext(ctx).Exec("INSERT INTO t VALUES ('c')").Error // gorm-classic: no model
+	})
 	require.True(t, errors.IsUnavailable(err), "got %v", err)
 	require.NotErrorIs(t, err, db.ErrSerializationFailure)
 	require.True(t, stderrors.As(err, &sqliteErr), "the driver error stays reachable")
@@ -119,7 +121,9 @@ func TestClassifyError_RealBusy(t *testing.T) {
 	attempts := 0
 	err = other.DoTx(ctx, func(ctx context.Context, tx db.Handle) error {
 		attempts++
-		return tx.Execute(ctx, func(g *gorm.DB) error { return g.Exec("INSERT INTO t VALUES ('d')").Error })
+		return tx.Execute(ctx, func(ctx context.Context, g *gorm.DB) error {
+			return g.WithContext(ctx).Exec("INSERT INTO t VALUES ('d')").Error // gorm-classic: no model
+		})
 	})
 	require.True(t, errors.IsUnavailable(err), "got %v", err)
 	require.LessOrEqual(t, attempts, 1, "a plain BUSY must not be retried")
@@ -271,11 +275,12 @@ func TestOpen_ForeignKeysEnforced(t *testing.T) {
 	h, err := Open(ctx, filepath.Join(t.TempDir(), "fk.db"))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = h.Close() })
+	// gorm-classic: schema arrangement
 	require.NoError(t, h.Underlying().Exec("CREATE TABLE parent (id TEXT PRIMARY KEY)").Error)
 	require.NoError(t, h.Underlying().Exec("CREATE TABLE child (id TEXT PRIMARY KEY, parent_id TEXT NOT NULL REFERENCES parent(id))").Error)
 
-	err = h.Execute(ctx, func(g *gorm.DB) error {
-		return g.Exec("INSERT INTO child VALUES ('c', 'missing')").Error
+	err = h.Execute(ctx, func(ctx context.Context, g *gorm.DB) error {
+		return g.WithContext(ctx).Exec("INSERT INTO child VALUES (?, ?)", "c", "missing").Error // gorm-classic: no model
 	})
 	require.True(t, errors.IsFailedPrecondition(err), "got %v", err)
 	require.ErrorIs(t, err, db.ErrForeignKeyViolated)

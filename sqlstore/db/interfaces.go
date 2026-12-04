@@ -6,6 +6,13 @@ import (
 	"gorm.io/gorm"
 )
 
+// ExecFn is the function run by [Handle.Execute]. ctx carries the caller's
+// deadline plus the query timeout; pass it to every terminal call, in
+// particular to the generics API (gorm.G[T](tx).First(ctx)), whose terminal call
+// replaces the context tx carries with the one it is given. tx must not escape
+// the function.
+type ExecFn func(ctx context.Context, tx *gorm.DB) error
+
 // TxHandler is the unit of work run by [Handle.DoTx]. tx is scoped to the
 // transaction and must not escape the handler. A non-nil return rolls back; nil
 // commits.
@@ -21,7 +28,9 @@ type TxHandler func(ctx context.Context, tx Handle) error
 // query timeout and the transaction boundary.
 type Handle interface {
 	// Execute runs fn with the handle's *gorm.DB: the connection pool outside a
-	// transaction, the transaction inside one.
+	// transaction, the transaction inside one. fn receives the context to use for
+	// its statements: ctx with the query timeout applied. tx carries the same
+	// context, for the classic API.
 	//
 	// It applies the circuit breaker and the query timeout around fn, and
 	// translates the error fn returns into an *errors.Error with a stable code
@@ -29,7 +38,7 @@ type Handle interface {
 	//
 	// Available options:
 	//   - [WithQueryTimeout] — per-call deadline.
-	Execute(ctx context.Context, fn func(tx *gorm.DB) error, opt ...Option) error
+	Execute(ctx context.Context, fn ExecFn, opt ...Option) error
 
 	// DoTx runs fn as one transaction, retrying the whole unit of work on a
 	// retryable failure (spec §4).

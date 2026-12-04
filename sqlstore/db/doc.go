@@ -25,15 +25,17 @@
 //	if err != nil { ... }
 //	defer h.Close()
 //
-//	// A repository depends on db.Handle and uses GORM inside Execute:
-//	err = h.Execute(ctx, func(tx *gorm.DB) error {
-//	    return tx.Create(&row).Error
+//	// A repository depends on db.Handle and uses GORM's generics API inside
+//	// Execute, with the ctx Execute hands it (it carries the query timeout):
+//	err = h.Execute(ctx, func(ctx context.Context, tx *gorm.DB) error {
+//	    return gorm.G[keyRow](tx).Create(ctx, &row)
 //	})
 //
-//	// A unit of work, retried on serialization failures and lost version races:
+//	// A unit of work, retried on serialization failures and lost version races.
+//	// A partial update uses the classic Updates with a map (AGENTS.md rule 6):
 //	err = h.DoTx(ctx, func(ctx context.Context, tx db.Handle) error {
-//	    return tx.Execute(ctx, func(g *gorm.DB) error {
-//	        res := g.Model(&keyRow{}).
+//	    return tx.Execute(ctx, func(ctx context.Context, g *gorm.DB) error {
+//	        res := g.WithContext(ctx).Model(&keyRow{}).
 //	            Where("key_id = ? AND row_version = ?", id, observed).
 //	            Updates(map[string]any{"row_version": observed + 1})
 //	        return db.CheckRows(ctx, res, true)

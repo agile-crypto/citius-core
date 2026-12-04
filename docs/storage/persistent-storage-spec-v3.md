@@ -116,7 +116,7 @@ type Handle interface {
     // Execute runs fn with the handle's *gorm.DB: the pool outside a
     // transaction, the transaction inside one. It applies the circuit breaker
     // and the query timeout around fn, and translates the error fn returns.
-    Execute(ctx context.Context, fn func(tx *gorm.DB) error, opt ...Option) error
+    Execute(ctx context.Context, fn ExecFn, opt ...Option) error
 
     // DoTx runs fn as one transaction, retried on a retryable failure (§4).
     DoTx(ctx context.Context, fn TxHandler, opt ...Option) error
@@ -128,8 +128,18 @@ type Handle interface {
     Dialect() string
 }
 
+// ExecFn receives the context to use for its statements: the caller's, with the
+// query timeout applied. tx carries the same context.
+type ExecFn func(ctx context.Context, tx *gorm.DB) error
+
 type TxHandler func(ctx context.Context, tx Handle) error
 ```
+
+`ExecFn` takes the context because repositories use GORM's generics API
+(AGENTS.md), whose terminal calls (`gorm.G[T](tx).First(ctx)`) replace the context
+`tx` carries with the one they are given. A repository that passed its own `ctx`
+there would silently drop the query timeout; passing the one `Execute` hands it
+keeps it.
 
 `DoTx` hands the transaction back as a `Handle`, not as a `*gorm.DB`. A repository
 method that takes a `Handle` therefore runs unchanged on its own or inside an
@@ -353,6 +363,13 @@ The rules:
 5. **Rows of one unit of work need not share a timestamp.** Equal timestamps are
    not a way to identify the rows of one operation; the request id carried by the
    API-level audit record is.
+6. **Partial updates go through `Updates(map[string]any{...})`** (AGENTS.md rule 6),
+   which writes exactly the keys given, zero values included, and lets GORM stamp
+   `update_time`. GORM does not stamp a statement that carries an explicit SET
+   clause (`Set(...)` in the generics API, `Clauses(clause.Set{...})`), so such a
+   statement sets `update_time` itself. The map's column names are not checked by
+   the compiler: each partial update has a test, on both dialects, that asserts the
+   columns written and that `update_time` was stamped.
 
 **Why statement time.** The v2 rule that every row of a transaction carries the
 transaction's start time existed for the oplog hash chain, where `create_time` was
@@ -505,12 +522,13 @@ Known differences:
 
 ### 5.3 Version guards in repositories
 
-A version-guarded update is a GORM statement:
+A version-guarded update is a partial update, so it uses the classic `Updates` with
+a map (§4.4 rule 6); GORM stamps `update_time`:
 
 ```go
-res := tx.Model(&keyRow{}).
+res := tx.WithContext(ctx).Model(&keyRow{}).
     Where("tenant_id = ? AND key_id = ? AND row_version = ?", t, k, observed).
-    Updates(map[string]any{"primary_version": v, "row_version": observed + 1, "update_time": now})
+    Updates(map[string]any{"primary_version": v, "row_version": observed + 1})
 ```
 
 The layer provides one helper so that every repository draws the same line between

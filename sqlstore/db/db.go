@@ -137,7 +137,7 @@ func (db *DB) Close() error {
 }
 
 // Execute implements [Handle.Execute].
-func (db *DB) Execute(ctx context.Context, fn func(tx *gorm.DB) error, opt ...Option) error {
+func (db *DB) Execute(ctx context.Context, fn ExecFn, opt ...Option) error {
 	const op errors.Op = "db.(DB).Execute"
 
 	if fn == nil {
@@ -146,7 +146,7 @@ func (db *DB) Execute(ctx context.Context, fn func(tx *gorm.DB) error, opt ...Op
 	opts := getOptsFrom(db.opts, opt...)
 
 	return db.guard(ctx, op, opts, func(ctx context.Context) error {
-		return wrapError(ctx, op, db.driver, fn(db.underlying.WithContext(ctx)))
+		return wrapError(ctx, op, db.driver, fn(ctx, db.underlying.WithContext(ctx)))
 	})
 }
 

@@ -31,14 +31,20 @@ func retryableErr() error {
 }
 
 // create inserts v through the layer.
-func create(ctx context.Context, h db.Handle, v any) error {
-	return h.Execute(ctx, func(tx *gorm.DB) error { return tx.Create(v).Error })
+func create[T any](ctx context.Context, h db.Handle, v *T) error {
+	return h.Execute(ctx, func(ctx context.Context, tx *gorm.DB) error {
+		return gorm.G[T](tx).Create(ctx, v)
+	})
 }
 
 // lookupUser reads a user by id through the layer.
 func lookupUser(ctx context.Context, h db.Handle, id string) (*User, error) {
 	var u User
-	err := h.Execute(ctx, func(tx *gorm.DB) error { return tx.Take(&u, "public_id = ?", id).Error })
+	err := h.Execute(ctx, func(ctx context.Context, tx *gorm.DB) error {
+		var err error
+		u, err = gorm.G[User](tx).Where("public_id = ?", id).Take(ctx)
+		return err
+	})
 	return &u, err
 }
 
@@ -103,7 +109,9 @@ func TestNew_InstallsLogger(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = h.Close() })
 
-	require.NoError(t, h.Execute(ctx, func(tx *gorm.DB) error { return tx.Exec("SELECT 1").Error }))
+	require.NoError(t, h.Execute(ctx, func(ctx context.Context, tx *gorm.DB) error {
+		return tx.WithContext(ctx).Exec("SELECT 1").Error // gorm-classic: no model
+	}))
 
 	found := false
 	for _, r := range decodeRecords(t, buf) {
@@ -188,9 +196,11 @@ func TestExecute_RunsFnOnLiveHandle(t *testing.T) {
 
 	calls := 0
 	var found User
-	require.NoError(t, h.Execute(ctx, func(tx *gorm.DB) error {
+	require.NoError(t, h.Execute(ctx, func(ctx context.Context, tx *gorm.DB) error {
 		calls++
-		return tx.Take(&found, "public_id = ?", users[0].PublicId).Error
+		var err error
+		found, err = gorm.G[User](tx).Where("public_id = ?", users[0].PublicId).Take(ctx)
+		return err
 	}))
 	require.Equal(t, 1, calls)
 	require.Equal(t, users[0].Email, found.Email)
@@ -223,7 +233,7 @@ func TestExecute_PreservesDomainCode(t *testing.T) {
 	ctx := context.Background()
 	h, _ := setupDB(t)
 
-	err := h.Execute(ctx, func(*gorm.DB) error {
+	err := h.Execute(ctx, func(ctx context.Context, _ *gorm.DB) error {
 		return errors.New(ctx, "db.test", errors.CodePolicyViolation, "denied")
 	})
 	require.True(t, errors.IsPolicyViolation(err), "got %v", err)
@@ -237,27 +247,48 @@ func TestExecute_CircuitBreakerOpen(t *testing.T) {
 	cb.Open = true // after db.New, whose Ping goes through the breaker too
 
 	ran := false
-	err := h.Execute(ctx, func(*gorm.DB) error { ran = true; return nil })
+	err := h.Execute(ctx, func(context.Context, *gorm.DB) error { ran = true; return nil })
 	require.False(t, ran)
 	require.True(t, errors.IsUnavailable(err), "got %v", err)
 
 	// A failure of fn itself is not reported as an open circuit.
 	cb.Open = false
 	sentinel := stderrors.New("boom")
-	err = h.Execute(ctx, func(*gorm.DB) error { return sentinel })
+	err = h.Execute(ctx, func(context.Context, *gorm.DB) error { return sentinel })
 	require.ErrorIs(t, err, sentinel)
 	require.False(t, errors.IsUnavailable(err), "got %v", err)
 }
 
+// The query timeout reaches fn through the ctx it is handed, and tx carries the
+// same context for the classic API.
 func TestExecute_QueryTimeout(t *testing.T) {
 	ctx := context.Background()
 	h, _ := setupDB(t)
 
-	err := h.Execute(ctx, func(tx *gorm.DB) error {
-		<-tx.Statement.Context.Done()
-		return tx.Statement.Context.Err()
+	err := h.Execute(ctx, func(ctx context.Context, tx *gorm.DB) error {
+		_, hasDeadline := ctx.Deadline()
+		require.True(t, hasDeadline, "fn's ctx carries the query timeout")
+		require.Equal(t, ctx, tx.Statement.Context, "tx carries the same context")
+		<-ctx.Done()
+		return ctx.Err()
 	}, db.WithQueryTimeout(10*time.Millisecond))
 	require.True(t, errors.IsUnavailable(err), "got %v", err)
+}
+
+// A generic terminal call given fn's ctx is bound by the query timeout. The
+// generics API replaces the context tx carries with the one its terminal call is
+// given, so this is what ExecFn's ctx is for.
+func TestExecute_QueryTimeout_ReachesGenerics(t *testing.T) {
+	ctx := context.Background()
+	h, _ := setupDB(t)
+
+	err := h.Execute(ctx, func(ctx context.Context, tx *gorm.DB) error {
+		<-ctx.Done()
+		_, err := gorm.G[User](tx).Where("public_id = ?", "usr_x").Take(ctx)
+		return err
+	}, db.WithQueryTimeout(10*time.Millisecond))
+	require.True(t, errors.IsUnavailable(err), "got %v", err)
+	require.ErrorIs(t, err, context.DeadlineExceeded)
 }
 
 // ---------------------------------------------------------------------------
@@ -795,8 +826,10 @@ func TestCheckRows(t *testing.T) {
 
 	update := func(where string, args ...any) *gorm.DB {
 		var res *gorm.DB
-		_ = h.Execute(ctx, func(tx *gorm.DB) error {
-			res = tx.Model(&User{}).Where(where, args...).Update("email", "x@example.com")
+		_ = h.Execute(ctx, func(ctx context.Context, tx *gorm.DB) error {
+			// A partial update: classic Updates with a map (AGENTS.md rule 6).
+			res = tx.WithContext(ctx).Model(&User{}).Where(where, args...).
+				Updates(map[string]any{"email": "x@example.com"})
 			return nil
 		})
 		return res
@@ -820,10 +853,11 @@ func TestCheckRows_StatementErrorTranslatedByExecute(t *testing.T) {
 	h, g := setupDB(t)
 	users, _ := mustCreateSampleUsersWithRoles(t, g)
 
-	err := h.Execute(ctx, func(tx *gorm.DB) error {
+	err := h.Execute(ctx, func(ctx context.Context, tx *gorm.DB) error {
 		dup := newUser("Dup", "admin")
 		dup.PublicId = users[0].PublicId
-		return db.CheckRows(ctx, tx.Create(dup), false)
+		res := tx.WithContext(ctx).Create(dup) // gorm-classic: CheckRows reads a *gorm.DB result
+		return db.CheckRows(ctx, res, false)
 	})
 	require.True(t, errors.IsAlreadyExists(err), "got %v", err)
 }
