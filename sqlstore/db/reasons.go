@@ -18,15 +18,16 @@ import (
 // code, errors.CodeStaleVersion, which [CheckRows] returns with no reason.
 //
 //	Sentinel                  Core code               Produced by
-//	ErrSerializationFailure   CodeConflict            PostgreSQL 40001, SQLite BUSY/LOCKED
+//	ErrSerializationFailure   CodeConflict            PostgreSQL 40001, SQLite BUSY_SNAPSHOT/BUSY_RECOVERY
 //	ErrDeadlock               CodeConflict            PostgreSQL 40P01
 //	ErrForeignKeyViolated     CodeFailedPrecondition  gorm.ErrForeignKeyViolated, PostgreSQL 23503
 //	ErrMultipleRecords        CodeInternal            reserved; no producer today
 //	ErrRollbackFailed         the cause's code        a ROLLBACK that itself failed
 var (
 	// ErrSerializationFailure: the database aborted the transaction to keep it
-	// serializable (PostgreSQL 40001), or SQLite could not obtain the writer lock
-	// in time (BUSY, LOCKED). Retry the whole unit of work.
+	// serializable (PostgreSQL 40001), or a SQLite write found its WAL snapshot
+	// stale (BUSY_SNAPSHOT) or the WAL under recovery (BUSY_RECOVERY). Retry the
+	// whole unit of work.
 	ErrSerializationFailure = stderrors.New("db: serialization failure")
 
 	// ErrDeadlock: the database detected a deadlock and aborted this

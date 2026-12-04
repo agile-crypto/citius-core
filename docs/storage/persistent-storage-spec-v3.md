@@ -95,7 +95,7 @@ driver means revisiting `internal/db/sqlite` only.
 | Dialect | Role | Notes |
 |---|---|---|
 | **PostgreSQL ≥ 15** | Production, clustered deployments | The source of truth for multi-replica Mode 1. |
-| **SQLite (WAL)** | Production for single-node and local deployments; development; tests | Same schema and repositories. One process per database file (§3.1). |
+| **SQLite (WAL)** | Production for single-node and local deployments; development; tests | Same schema and repositories. Always opened for shared access: one application and the admin CLI may write the same file (§3.2). |
 
 Both are production dialects, so every repository test runs against both (§9).
 
@@ -147,7 +147,7 @@ the transaction boundary.
 | `postgres.Open(ctx, dsn, opt...)` / `sqlite.Open(ctx, dsn, opt...)` | Build the dialect's driver, configure it (§3.2), open, ping. Returns a live `*DB` or an error. |
 | `db.New(ctx, driver, opt...)` | The constructor both call. Takes any `Driver`, so a caller can supply a hand-built dialector through `NewDriver` (tests, an existing `*sql.DB`). |
 | `Ping(ctx)` | A real round trip under the breaker, for health checks. |
-| `Close()` | Release the pool, and on SQLite the file lock. |
+| `Close()` | Release the pool. |
 | `Underlying()` | The pool's `*gorm.DB`, outside the breaker, timeout and translation, for migration and test arrangement. Repositories use `Execute`. |
 | `Migrate(ctx, migrations...)` | Apply pending migrations once (§7). |
 | `TryAdvisoryLock` / `AdvisoryLock` | Cross-process mutual exclusion (§3.3). |
@@ -172,19 +172,26 @@ type Driver interface {
 The layer, not the DSN author, sets what correctness depends on, and checks at
 startup that it took effect.
 
-**SQLite.** Every pooled connection runs with:
+**SQLite.** `sqlite.Open` sets these as driver DSN parameters, so every pooled
+connection runs with them, including those the pool opens later:
 
-| Setting | Value | Why |
-|---|---|---|
-| `journal_mode` | `WAL` | Readers do not block the writer. |
-| `foreign_keys` | `ON` | Off by default and per connection: without it FK constraints are silently not enforced. |
-| `busy_timeout` | 5 s (configurable) | Wait for the writer instead of failing at once with `SQLITE_BUSY`. |
-| transaction start | `IMMEDIATE` (`_txlock=immediate`) | Take the write lock at `BEGIN`. A deferred transaction that reads, then writes, can fail on lock upgrade in a way no wait resolves. This is also what makes `FOR UPDATE` safe to omit on SQLite (§5.2). |
-| `synchronous` | `FULL` (configurable) | A committed key-state change survives power loss. |
+| Setting | Value | DSN | Why |
+|---|---|---|---|
+| `journal_mode` | `WAL` | enforced | Readers do not block the writer. |
+| `foreign_keys` | `ON` | enforced | Off by default and per connection: without it FK constraints are silently not enforced. |
+| transaction start | `IMMEDIATE` (`_txlock=immediate`) | enforced | Take the write lock at `BEGIN`. A deferred transaction that reads, then writes, can fail on lock upgrade in a way no wait resolves. This is also what makes `FOR UPDATE` safe to omit on SQLite (§5.2). |
+| `busy_timeout` | 5 s | DSN value kept | Wait for the writer instead of failing at once with `SQLITE_BUSY`. |
+| `synchronous` | `FULL` | DSN value kept | A committed key-state change survives power loss. |
 
-At `Open`, the layer also takes an exclusive lock on a sidecar file
-(`<db>.lock`, `flock`), and refuses to start if another process holds it. That
-enforces Mode 1 §13: SQLite serves exactly one replica.
+A DSN that contradicts an enforced setting is refused with `CodeInvalidArgument`.
+After connecting, `Open` checks that WAL and foreign keys are in effect, and fails
+with `CodeFailedPrecondition` otherwise: an in-memory database cannot use WAL, so
+it is refused.
+
+There is no process lock. The standard SQLite deployment is one application and
+the admin CLI writing the same file, so the layer always assumes shared access.
+Correctness between processes comes from SQLite itself: WAL, `IMMEDIATE`
+transactions and `busy_timeout`.
 
 **PostgreSQL.** The DSN is used as given. TLS with certificate verification is the
 deployment's to configure (Mode 1 §3.3).
@@ -202,8 +209,9 @@ AdvisoryLock(ctx, key uint64) (unlock func() error, err error)
 
 PostgreSQL: `pg_try_advisory_lock` / `pg_advisory_lock` on one connection the
 layer pins for the lock's lifetime, released by `unlock` on that same connection.
-SQLite: the process already holds the exclusive file lock of §3.2, so every key is
-trivially held by the one process; both calls succeed and `unlock` is a no-op.
+SQLite: not provided. With shared access (§3.2) no process lock makes a key
+trivially held, so both calls return `CodeNotImplemented` until a single-runner job
+on SQLite needs them.
 
 They exist for the migration runner (§7) and for any other single-runner job.
 Leader election and fencing are built above the layer.
@@ -284,9 +292,9 @@ for attempt := 0; ; attempt++ {
 }
 ```
 
-- The default classifier retries `CodeConflict`: a lost version race
-  (`ErrStaleVersion`), a serialization failure (`ErrSerializationFailure`) or a
-  deadlock (`ErrDeadlock`). A repository that detects a lost version race returns
+- The default classifier retries `CodeConflict` (a serialization failure,
+  `ErrSerializationFailure`, or a deadlock, `ErrDeadlock`) and `CodeStaleVersion`
+  (a lost version race). A repository that detects a lost version race returns
   it through `CheckRows` (§5.3), and the whole unit of work is re-run: re-read,
   re-validate, re-write (Mode 1 §10.1).
 - Retry exhaustion is `CodeUnavailable` wrapping the last cause.
@@ -432,8 +440,10 @@ contention.
 | 23502, 23514, 25006, other GORM validation sentinels, SQLite `CONSTRAINT` / `READONLY` | `CodeInvalidArgument` | — | no |
 | 40001 | `CodeConflict` | `ErrSerializationFailure` | **yes** |
 | 40P01 | `CodeConflict` | `ErrDeadlock` | **yes** |
-| SQLite `BUSY` / `LOCKED` | `CodeConflict` | `ErrSerializationFailure` | **yes** |
-| guarded `CheckRows`, zero rows | `CodeConflict` | `ErrStaleVersion` | **yes** |
+| SQLite `BUSY_SNAPSHOT`, `BUSY_RECOVERY` | `CodeConflict` | `ErrSerializationFailure` | **yes** |
+| SQLite `BUSY` (any other extended form) | `CodeUnavailable` | — | no |
+| SQLite `LOCKED` | `CodeInternal` | — | no |
+| guarded `CheckRows`, zero rows | `CodeStaleVersion` | — | **yes** |
 | 08xxx, 57P01–03, connection refused, closed pool, context cancelled or expired | `CodeUnavailable` | — | no |
 | 53xxx, 58xxx, XXxxx, SQLite `CORRUPT` / `NOTADB` / `IOERR` / `FULL` | `CodeDataLoss` | — | no |
 | a ROLLBACK that itself failed | the cause's code | `ErrRollbackFailed` | as its cause |
@@ -444,13 +454,20 @@ The driver's own error stays reachable (`stderrors.Is` / `stderrors.As`, e.g. a
 `*pgconn.PgError`), and the message reads `op: db: deadlock: <driver text>`.
 `ErrMultipleRecords` is reserved (`CodeInternal`); nothing produces it yet.
 
-`ErrStaleVersion` is never produced by translation: a lost compare-and-swap is a
-statement that affected zero rows, which only the repository can interpret.
+`CodeStaleVersion` is never produced by translation: a lost compare-and-swap is a
+statement that affected zero rows, which only the repository can interpret. It is
+a core code, not a SQL reason, because any storage backend's compare-and-swap can
+lose; `DoTx` retries it with `CodeConflict` by default.
 
-**SQLite `BUSY` in production.** With `busy_timeout` and immediate transactions,
-`BUSY` means the writer lock was not obtained within the timeout. Retrying the unit
-of work with backoff is the right response, which is why it shares the retryable
-code and reason with PostgreSQL's serialization failure.
+**SQLite `BUSY`.** The classifier reads the extended result code first. PostgreSQL
+blocks on a row lock and reports 40001 only when a rerun is the right answer;
+SQLite with `busy_timeout` does the waiting itself, so a plain `BUSY` arrives after
+the whole timeout was spent waiting for another writer. Retrying it as a conflict
+would wait again on every attempt, so it is `CodeUnavailable`, surfaced once.
+`BUSY_SNAPSHOT` (a stale WAL snapshot, which waiting cannot fix but a rerun can)
+and `BUSY_RECOVERY` (another process recovering the WAL) are retried as
+conflicts. `LOCKED` is a conflict inside one connection, not between processes,
+and rerunning does not help.
 
 Classification runs in three stages: GORM sentinels, then the handle's
 `Driver.ClassifyError`, then transport and context conditions. `CheckRows`
@@ -478,9 +495,9 @@ Known differences:
 | Difference | PostgreSQL | SQLite |
 |---|---|---|
 | Row locks (`FOR UPDATE`, `NOWAIT`) | Supported | Dropped by the driver; database-level writer lock instead |
-| `SKIP LOCKED` | Supported | Dropped; irrelevant with one process |
+| `SKIP LOCKED` | Supported | Dropped; irrelevant with a database-level writer lock |
 | Isolation levels | All | Serializable only |
-| Advisory locks | Server-side | Process-level file lock (§3.3) |
+| Advisory locks | Server-side | Not provided (§3.3) |
 | `LISTEN`/`NOTIFY` | Server-side | In-process only (§6) |
 | Timestamp precision | Microseconds | As stored |
 | Type strictness | Strict | Loose (use `STRICT` tables where the migration allows) |
@@ -500,8 +517,8 @@ The layer provides one helper so that every repository draws the same line betwe
 "I lost a race" and "the row is gone", which v1 conflated:
 
 ```go
-// CheckRows maps a zero rows-affected result to CodeConflict with reason
-// ErrStaleVersion when guarded is true, and to CodeNotFound otherwise. It
+// CheckRows maps a zero rows-affected result to CodeStaleVersion when guarded
+// is true, and to CodeNotFound otherwise. It
 // returns res.Error untranslated if set (Execute translates it).
 func CheckRows(ctx context.Context, res *gorm.DB, guarded bool) error
 ```
@@ -550,8 +567,9 @@ invalidation is implemented.
 `DB.Migrate(ctx, migrations...)` applies pending migrations in order and once:
 
 - **Single runner.** On PostgreSQL, under an advisory lock (§3.3), so N replicas
-  starting together apply them once. On SQLite, the process file lock already
-  guarantees it.
+  starting together apply them once. On SQLite, migrations run only from the admin
+  CLI; the application never migrates, and refuses to start on a schema that is
+  dirty, older than it requires or newer than it knows.
 - **Recorded state.** Applied versions and a dirty flag are kept in a
   `schema_migrations` table. A failed migration leaves the schema marked dirty, and
   startup refuses to proceed on a dirty schema.
@@ -608,8 +626,8 @@ Seeding of reference rows is an ordinary migration using
 
 | Phase | Content | Status |
 |---|---|---|
-| **A — Reshape** | `Handle` with `Execute`, `DoTx`, `IsTx`, `Dialect`; removals of §8; `CheckRows` | This change |
-| **B — SQLite production config** | Pragmas and checks of §3.2, process file lock, `WithReadOnly` via `query_only` | Next |
+| **A — Reshape** | `Handle` with `Execute`, `DoTx`, `IsTx`, `Dialect`; removals of §8; `CheckRows` | Done |
+| **B — SQLite production config** | Settings and checks of §3.2 (shared access, no process lock), `BUSY` classification of §5.1, `WithReadOnly` via `query_only`. The schema check at `Open` comes with the migration runner (C) | Done |
 | **C — Locks and migrations** | Advisory locks (§3.3), migration runner (§7) | After B |
 | **D — Repositories** | `key`, `policy`, `provider` repositories in `internal/sqlstore`, on `Execute`, tested on both dialects. `sqlstore.KeyRepository` exists as a stub returning `CodeNotImplemented` | After A |
 | **E — Notification on commit** | §6 | When cross-replica invalidation is needed |
