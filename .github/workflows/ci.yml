@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "latest"]
   pull_request:
-    branches: ["main"]
+    branches: ["main", "latest"]
 
 jobs:
   ci:
@@ -33,3 +33,13 @@ jobs:
         uses: golangci/golangci-lint-action@v9
         with:
           version: v2.11.4
+
+      - name: Set up buf
+        uses: bufbuild/buf-action@v1
+        with:
+          version: 1.66.1
+          setup_only: true
+
+      - name: buf lint
+        working-directory: proto
+        run: buf lint

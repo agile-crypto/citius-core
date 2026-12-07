@@ -1,0 +1,52 @@
+// Package db is the thin SQL storage layer of citius-core.
+//
+// It owns the connection, the transaction boundary and the meaning of errors,
+// and hands repositories the *gorm.DB for everything else. The implementation
+// contract is docs/storage/persistent-storage-spec-v3.md.
+//
+// # Scope
+//
+//  1. It opens and configures the database, runs units of work with retries,
+//     and translates driver errors into stable codes. Nothing else.
+//  2. Repositories use GORM directly through [Handle.Execute]: queries, CRUD,
+//     version guards, ON CONFLICT and locking clauses are GORM calls written in
+//     the repository.
+//  3. Mechanism, not policy: the caller decides when to retry, which isolation
+//     level an operation needs, and which invariant a write must check.
+//  4. No application logic: no audit log, outbox relay, cache or scheduler.
+//
+// # Quick start
+//
+//	// The binary chooses the dialect by importing its package:
+//	h, err := sqlite.Open(ctx, dsn, // sqlstore/sqlite; or citius-server's postgres.Open
+//	    db.WithMaxOpenConns(25),
+//	    db.WithConnMaxLifetime(30*time.Minute),
+//	)
+//	if err != nil { ... }
+//	defer h.Close()
+//
+//	// A repository depends on db.Handle and uses GORM's generics API inside
+//	// Execute, with the ctx Execute hands it (it carries the query timeout):
+//	err = h.Execute(ctx, func(ctx context.Context, tx *gorm.DB) error {
+//	    return gorm.G[keyRow](tx).Create(ctx, &row)
+//	})
+//
+//	// A unit of work, retried on serialization failures and lost version races.
+//	// A partial update uses the classic Updates with a map (AGENTS.md rule 6):
+//	err = h.DoTx(ctx, func(ctx context.Context, tx db.Handle) error {
+//	    return tx.Execute(ctx, func(ctx context.Context, g *gorm.DB) error {
+//	        res := g.WithContext(ctx).Model(&keyRow{}).
+//	            Where("key_id = ? AND row_version = ?", id, observed).
+//	            Updates(map[string]any{"row_version": observed + 1})
+//	        return db.CheckRows(ctx, res, true)
+//	    })
+//	}, db.WithBackoff(db.ExpBackoff{}))
+//
+// # Import policy
+//
+// db may import citius-core/errors, the stdlib and gorm.io/gorm. It imports no
+// database driver: dialects plug in through [Driver], implemented by
+// sqlstore/sqlite here and by the PostgreSQL dialect in citius-server, so a
+// binary links a driver only by importing its dialect package. It must NOT import any domain package (key,
+// policy, provider, service, app, template, storage).
+package db

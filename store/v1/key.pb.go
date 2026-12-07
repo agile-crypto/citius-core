@@ -2,16 +2,16 @@
 // versions:
 // 	protoc-gen-go v1.36.12
 // 	protoc        (unknown)
-// source: store/key.proto
+// source: store/v1/key.proto
 
 package store
 
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	types "github.com/agile-crypto/citius-api-go/gen/go/types"
+	v1 "github.com/agile-crypto/citius-core/timestamp/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
-	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -60,11 +60,11 @@ func (x KeyVersionStatus) String() string {
 }
 
 func (KeyVersionStatus) Descriptor() protoreflect.EnumDescriptor {
-	return file_store_key_proto_enumTypes[0].Descriptor()
+	return file_store_v1_key_proto_enumTypes[0].Descriptor()
 }
 
 func (KeyVersionStatus) Type() protoreflect.EnumType {
-	return &file_store_key_proto_enumTypes[0]
+	return &file_store_v1_key_proto_enumTypes[0]
 }
 
 func (x KeyVersionStatus) Number() protoreflect.EnumNumber {
@@ -73,7 +73,7 @@ func (x KeyVersionStatus) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use KeyVersionStatus.Descriptor instead.
 func (KeyVersionStatus) EnumDescriptor() ([]byte, []int) {
-	return file_store_key_proto_rawDescGZIP(), []int{0}
+	return file_store_v1_key_proto_rawDescGZIP(), []int{0}
 }
 
 // KeyOriginKind says whether a version's material is new or kept.
@@ -118,11 +118,11 @@ func (x KeyOriginKind) String() string {
 }
 
 func (KeyOriginKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_store_key_proto_enumTypes[1].Descriptor()
+	return file_store_v1_key_proto_enumTypes[1].Descriptor()
 }
 
 func (KeyOriginKind) Type() protoreflect.EnumType {
-	return &file_store_key_proto_enumTypes[1]
+	return &file_store_v1_key_proto_enumTypes[1]
 }
 
 func (x KeyOriginKind) Number() protoreflect.EnumNumber {
@@ -131,7 +131,7 @@ func (x KeyOriginKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use KeyOriginKind.Descriptor instead.
 func (KeyOriginKind) EnumDescriptor() ([]byte, []int) {
-	return file_store_key_proto_rawDescGZIP(), []int{1}
+	return file_store_v1_key_proto_rawDescGZIP(), []int{1}
 }
 
 // KeyTransferChannel is how material moved between providers.
@@ -174,11 +174,11 @@ func (x KeyTransferChannel) String() string {
 }
 
 func (KeyTransferChannel) Descriptor() protoreflect.EnumDescriptor {
-	return file_store_key_proto_enumTypes[2].Descriptor()
+	return file_store_v1_key_proto_enumTypes[2].Descriptor()
 }
 
 func (KeyTransferChannel) Type() protoreflect.EnumType {
-	return &file_store_key_proto_enumTypes[2]
+	return &file_store_v1_key_proto_enumTypes[2]
 }
 
 func (x KeyTransferChannel) Number() protoreflect.EnumNumber {
@@ -187,52 +187,52 @@ func (x KeyTransferChannel) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use KeyTransferChannel.Descriptor instead.
 func (KeyTransferChannel) EnumDescriptor() ([]byte, []int) {
-	return file_store_key_proto_rawDescGZIP(), []int{2}
+	return file_store_v1_key_proto_rawDescGZIP(), []int{2}
 }
 
 // KeyVersion represents a version of a key with its material
 type KeyVersion struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// @gotags: gorm:"primary_key"
-	PublicId string `protobuf:"bytes,1,opt,name=public_id,json=publicId,proto3" json:"public_id,omitempty"`
+	PublicId string `protobuf:"bytes,1,opt,name=public_id,json=publicId,proto3" json:"public_id,omitempty" gorm:"primary_key"`
 	// version number
 	// @gotags: gorm:"not_null;uniqueIndex:key_version_idx"
-	Version uint32 `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	Version uint32 `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty" gorm:"not_null;uniqueIndex:key_version_idx"`
 	// the public id of the key to which this version belongs
 	// @gotags: gorm:"not_null,index;uniqueIndex:key_version_idx"
-	KeyId string `protobuf:"bytes,3,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
+	KeyId string `protobuf:"bytes,3,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty" gorm:"not_null,index;uniqueIndex:key_version_idx"`
 	// @gotags: gorm:"default:current_timestamp"
-	CreateTime *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	CreateTime *v1.Timestamp `protobuf:"bytes,4,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty" gorm:"default:current_timestamp"`
 	// @gotags: gorm:"default:current_timestamp"
-	UpdateTime *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
+	UpdateTime *v1.Timestamp `protobuf:"bytes,5,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty" gorm:"default:current_timestamp"`
 	// ciphertext key material stored in the database
 	// @gotags: gorm:"column:key_material;not_null" wrapping:"ct,key_material"
-	CtKeyMaterial []byte `protobuf:"bytes,6,opt,name=ct_key_material,json=ctKeyMaterial,proto3" json:"ct_key_material,omitempty"`
+	CtKeyMaterial []byte `protobuf:"bytes,6,opt,name=ct_key_material,json=ctKeyMaterial,proto3" json:"ct_key_material,omitempty" gorm:"column:key_material;not_null" wrapping:"ct,key_material"`
 	// plain text version of the decrypted key material
 	// we are NOT storing this plain-text key material in the db
 	// @gotags: gorm:"-" wrapping:"pt,key_material"
-	KeyMaterial []byte `protobuf:"bytes,7,opt,name=key_material,json=keyMaterial,proto3" json:"key_material,omitempty"`
+	KeyMaterial []byte `protobuf:"bytes,7,opt,name=key_material,json=keyMaterial,proto3" json:"key_material,omitempty" gorm:"-" wrapping:"pt,key_material"`
 	// Template associated with the key material
 	// @gotags: gorm:"not_null"
-	TemplateId string `protobuf:"bytes,8,opt,name=template_id,json=templateId,proto3" json:"template_id,omitempty"`
+	TemplateId string `protobuf:"bytes,8,opt,name=template_id,json=templateId,proto3" json:"template_id,omitempty" gorm:"not_null"`
 	// digest used for integrity checks
 	// @gotags: gorm:"not_null"
-	Digest []byte `protobuf:"bytes,9,opt,name=digest,proto3" json:"digest,omitempty"`
+	Digest []byte `protobuf:"bytes,9,opt,name=digest,proto3" json:"digest,omitempty" gorm:"not_null"`
 	// digest algorithm used to calculate the digest
 	// @gotags: gorm:"not_null"
-	DigestAlgorithm string `protobuf:"bytes,10,opt,name=digest_algorithm,json=digestAlgorithm,proto3" json:"digest_algorithm,omitempty"`
+	DigestAlgorithm string `protobuf:"bytes,10,opt,name=digest_algorithm,json=digestAlgorithm,proto3" json:"digest_algorithm,omitempty" gorm:"not_null"`
 	// id of the key used to encrypt the key material
 	// @gotags: gorm:"not_null"
-	WrappingKeyId string `protobuf:"bytes,11,opt,name=wrapping_key_id,json=wrappingKeyId,proto3" json:"wrapping_key_id,omitempty"`
+	WrappingKeyId string `protobuf:"bytes,11,opt,name=wrapping_key_id,json=wrappingKeyId,proto3" json:"wrapping_key_id,omitempty" gorm:"not_null"`
 	// id of the provider where the key lives
 	// @gotags: gorm:"not_null"
-	ProviderId string `protobuf:"bytes,12,opt,name=provider_id,json=providerId,proto3" json:"provider_id,omitempty"`
+	ProviderId string `protobuf:"bytes,12,opt,name=provider_id,json=providerId,proto3" json:"provider_id,omitempty" gorm:"not_null"`
 	// Lifecycle state of the key version
 	// @gotags: gorm:"not_null"
-	State types.KeyLifecycleState `protobuf:"varint,13,opt,name=state,proto3,enum=caas.crypto.v1.KeyLifecycleState" json:"state,omitempty"`
+	State types.KeyLifecycleState `protobuf:"varint,13,opt,name=state,proto3,enum=caas.crypto.v1.KeyLifecycleState" json:"state,omitempty" gorm:"not_null"`
 	// Scope and filtering properties effective for this key version
 	// @gotags: gorm:"not_null"
-	ScopeSpecification []byte `protobuf:"bytes,14,opt,name=scope_specification,json=scopeSpecification,proto3" json:"scope_specification,omitempty"`
+	ScopeSpecification []byte `protobuf:"bytes,14,opt,name=scope_specification,json=scopeSpecification,proto3" json:"scope_specification,omitempty" gorm:"not_null"`
 	// Whether this version's material may leave its provider in plaintext
 	// (as a stored payload or an export). Once false for some material, it
 	// stays false for every version that keeps that material.
@@ -249,7 +249,7 @@ type KeyVersion struct {
 
 func (x *KeyVersion) Reset() {
 	*x = KeyVersion{}
-	mi := &file_store_key_proto_msgTypes[0]
+	mi := &file_store_v1_key_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -261,7 +261,7 @@ func (x *KeyVersion) String() string {
 func (*KeyVersion) ProtoMessage() {}
 
 func (x *KeyVersion) ProtoReflect() protoreflect.Message {
-	mi := &file_store_key_proto_msgTypes[0]
+	mi := &file_store_v1_key_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -274,7 +274,7 @@ func (x *KeyVersion) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KeyVersion.ProtoReflect.Descriptor instead.
 func (*KeyVersion) Descriptor() ([]byte, []int) {
-	return file_store_key_proto_rawDescGZIP(), []int{0}
+	return file_store_v1_key_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *KeyVersion) GetPublicId() string {
@@ -298,14 +298,14 @@ func (x *KeyVersion) GetKeyId() string {
 	return ""
 }
 
-func (x *KeyVersion) GetCreateTime() *timestamppb.Timestamp {
+func (x *KeyVersion) GetCreateTime() *v1.Timestamp {
 	if x != nil {
 		return x.CreateTime
 	}
 	return nil
 }
 
-func (x *KeyVersion) GetUpdateTime() *timestamppb.Timestamp {
+func (x *KeyVersion) GetUpdateTime() *v1.Timestamp {
 	if x != nil {
 		return x.UpdateTime
 	}
@@ -399,21 +399,21 @@ func (x *KeyVersion) GetApprovedLineage() bool {
 // KeyOrigin records where a version's material came from.
 type KeyOrigin struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Kind  KeyOriginKind          `protobuf:"varint,1,opt,name=kind,proto3,enum=caas.storage.v1.KeyOriginKind" json:"kind,omitempty"`
+	Kind  KeyOriginKind          `protobuf:"varint,1,opt,name=kind,proto3,enum=store.v1.KeyOriginKind" json:"kind,omitempty"`
 	// For RETAINED and TRANSFERRED: the version the material came from, and
 	// the provider instance that held it.
 	SourceVersion    uint32 `protobuf:"varint,2,opt,name=source_version,json=sourceVersion,proto3" json:"source_version,omitempty"`
 	SourceProviderId string `protobuf:"bytes,3,opt,name=source_provider_id,json=sourceProviderId,proto3" json:"source_provider_id,omitempty"`
 	// For TRANSFERRED: how the material moved. For RETAINED it is
 	// STORED_PAYLOAD.
-	Channel       KeyTransferChannel `protobuf:"varint,4,opt,name=channel,proto3,enum=caas.storage.v1.KeyTransferChannel" json:"channel,omitempty"`
+	Channel       KeyTransferChannel `protobuf:"varint,4,opt,name=channel,proto3,enum=store.v1.KeyTransferChannel" json:"channel,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *KeyOrigin) Reset() {
 	*x = KeyOrigin{}
-	mi := &file_store_key_proto_msgTypes[1]
+	mi := &file_store_v1_key_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -425,7 +425,7 @@ func (x *KeyOrigin) String() string {
 func (*KeyOrigin) ProtoMessage() {}
 
 func (x *KeyOrigin) ProtoReflect() protoreflect.Message {
-	mi := &file_store_key_proto_msgTypes[1]
+	mi := &file_store_v1_key_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -438,7 +438,7 @@ func (x *KeyOrigin) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KeyOrigin.ProtoReflect.Descriptor instead.
 func (*KeyOrigin) Descriptor() ([]byte, []int) {
-	return file_store_key_proto_rawDescGZIP(), []int{1}
+	return file_store_v1_key_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *KeyOrigin) GetKind() KeyOriginKind {
@@ -473,22 +473,22 @@ func (x *KeyOrigin) GetChannel() KeyTransferChannel {
 type Key struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// @gotags: gorm:"primary_key"
-	PublicId string `protobuf:"bytes,1,opt,name=public_id,json=publicId,proto3" json:"public_id,omitempty"`
+	PublicId string `protobuf:"bytes,1,opt,name=public_id,json=publicId,proto3" json:"public_id,omitempty" gorm:"primary_key"`
 	// @gotags: gorm:"not_null"
-	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty" gorm:"not_null"`
 	// @gotags: gorm:"default:current_timestamp"
-	CreateTime *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	CreateTime *v1.Timestamp `protobuf:"bytes,3,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty" gorm:"default:current_timestamp"`
 	// @gotags: gorm:"default:current_timestamp"
-	UpdateTime *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
+	UpdateTime *v1.Timestamp `protobuf:"bytes,4,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty" gorm:"default:current_timestamp"`
 	// @gotags: gorm:"default:null"
-	DestroyTime *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=destroy_time,json=destroyTime,proto3" json:"destroy_time,omitempty"`
+	DestroyTime *v1.Timestamp `protobuf:"bytes,5,opt,name=destroy_time,json=destroyTime,proto3" json:"destroy_time,omitempty" gorm:"default:null"`
 	// @gotags: gorm:"not_null"
-	Primitive string `protobuf:"bytes,6,opt,name=primitive,proto3" json:"primitive,omitempty"`
+	Primitive string `protobuf:"bytes,6,opt,name=primitive,proto3" json:"primitive,omitempty" gorm:"not_null"`
 	// @gotags: gorm:"not_null"
-	PolicyId string `protobuf:"bytes,8,opt,name=policy_id,json=policyId,proto3" json:"policy_id,omitempty"`
+	PolicyId string `protobuf:"bytes,8,opt,name=policy_id,json=policyId,proto3" json:"policy_id,omitempty" gorm:"not_null"`
 	// id of the current version of the key
 	// @gotags: gorm:"not_null"
-	CurrentVersion uint32 `protobuf:"varint,9,opt,name=current_version,json=currentVersion,proto3" json:"current_version,omitempty"`
+	CurrentVersion uint32 `protobuf:"varint,9,opt,name=current_version,json=currentVersion,proto3" json:"current_version,omitempty" gorm:"not_null"`
 	// Labels associated with the key
 	Labels        map[string]string       `protobuf:"bytes,10,rep,name=labels,proto3" json:"labels,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	State         types.KeyLifecycleState `protobuf:"varint,11,opt,name=state,proto3,enum=caas.crypto.v1.KeyLifecycleState" json:"state,omitempty"`
@@ -498,7 +498,7 @@ type Key struct {
 
 func (x *Key) Reset() {
 	*x = Key{}
-	mi := &file_store_key_proto_msgTypes[2]
+	mi := &file_store_v1_key_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -510,7 +510,7 @@ func (x *Key) String() string {
 func (*Key) ProtoMessage() {}
 
 func (x *Key) ProtoReflect() protoreflect.Message {
-	mi := &file_store_key_proto_msgTypes[2]
+	mi := &file_store_v1_key_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -523,7 +523,7 @@ func (x *Key) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Key.ProtoReflect.Descriptor instead.
 func (*Key) Descriptor() ([]byte, []int) {
-	return file_store_key_proto_rawDescGZIP(), []int{2}
+	return file_store_v1_key_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *Key) GetPublicId() string {
@@ -540,21 +540,21 @@ func (x *Key) GetName() string {
 	return ""
 }
 
-func (x *Key) GetCreateTime() *timestamppb.Timestamp {
+func (x *Key) GetCreateTime() *v1.Timestamp {
 	if x != nil {
 		return x.CreateTime
 	}
 	return nil
 }
 
-func (x *Key) GetUpdateTime() *timestamppb.Timestamp {
+func (x *Key) GetUpdateTime() *v1.Timestamp {
 	if x != nil {
 		return x.UpdateTime
 	}
 	return nil
 }
 
-func (x *Key) GetDestroyTime() *timestamppb.Timestamp {
+func (x *Key) GetDestroyTime() *v1.Timestamp {
 	if x != nil {
 		return x.DestroyTime
 	}
@@ -596,21 +596,21 @@ func (x *Key) GetState() types.KeyLifecycleState {
 	return types.KeyLifecycleState(0)
 }
 
-var File_store_key_proto protoreflect.FileDescriptor
+var File_store_v1_key_proto protoreflect.FileDescriptor
 
-const file_store_key_proto_rawDesc = "" +
+const file_store_v1_key_proto_rawDesc = "" +
 	"\n" +
-	"\x0fstore/key.proto\x12\x0fcaas.storage.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16api/types/common.proto\x1a\x1bbuf/validate/validate.proto\"\xf6\x05\n" +
+	"\x12store/v1/key.proto\x12\bstore.v1\x1a\x1ctimestamp/v1/timestamp.proto\x1a\x19api/types/v1/common.proto\x1a\x1bbuf/validate/validate.proto\"\xe9\x05\n" +
 	"\n" +
 	"KeyVersion\x12*\n" +
 	"\tpublic_id\x18\x01 \x01(\tB\r\xbaH\n" +
 	"r\b\x10\x05:\x04ver_R\bpublicId\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\rR\aversion\x12$\n" +
 	"\x06key_id\x18\x03 \x01(\tB\r\xbaH\n" +
-	"r\b\x10\x05:\x04key_R\x05keyId\x12;\n" +
-	"\vcreate_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"createTime\x12;\n" +
-	"\vupdate_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"r\b\x10\x05:\x04key_R\x05keyId\x128\n" +
+	"\vcreate_time\x18\x04 \x01(\v2\x17.timestamp.v1.TimestampR\n" +
+	"createTime\x128\n" +
+	"\vupdate_time\x18\x05 \x01(\v2\x17.timestamp.v1.TimestampR\n" +
 	"updateTime\x12&\n" +
 	"\x0fct_key_material\x18\x06 \x01(\fR\rctKeyMaterial\x12!\n" +
 	"\fkey_material\x18\a \x01(\fR\vkeyMaterial\x12\x1f\n" +
@@ -625,30 +625,30 @@ const file_store_key_proto_rawDesc = "" +
 	"providerId\x127\n" +
 	"\x05state\x18\r \x01(\x0e2!.caas.crypto.v1.KeyLifecycleStateR\x05state\x12/\n" +
 	"\x13scope_specification\x18\x0e \x01(\fR\x12scopeSpecification\x12 \n" +
-	"\vextractable\x18\x0f \x01(\bR\vextractable\x122\n" +
-	"\x06origin\x18\x10 \x01(\v2\x1a.caas.storage.v1.KeyOriginR\x06origin\x12)\n" +
-	"\x10approved_lineage\x18\x11 \x01(\bR\x0fapprovedLineage\"\xd3\x01\n" +
-	"\tKeyOrigin\x122\n" +
-	"\x04kind\x18\x01 \x01(\x0e2\x1e.caas.storage.v1.KeyOriginKindR\x04kind\x12%\n" +
+	"\vextractable\x18\x0f \x01(\bR\vextractable\x12+\n" +
+	"\x06origin\x18\x10 \x01(\v2\x13.store.v1.KeyOriginR\x06origin\x12)\n" +
+	"\x10approved_lineage\x18\x11 \x01(\bR\x0fapprovedLineage\"\xc5\x01\n" +
+	"\tKeyOrigin\x12+\n" +
+	"\x04kind\x18\x01 \x01(\x0e2\x17.store.v1.KeyOriginKindR\x04kind\x12%\n" +
 	"\x0esource_version\x18\x02 \x01(\rR\rsourceVersion\x12,\n" +
-	"\x12source_provider_id\x18\x03 \x01(\tR\x10sourceProviderId\x12=\n" +
-	"\achannel\x18\x04 \x01(\x0e2#.caas.storage.v1.KeyTransferChannelR\achannel\"\xb4\x04\n" +
+	"\x12source_provider_id\x18\x03 \x01(\tR\x10sourceProviderId\x126\n" +
+	"\achannel\x18\x04 \x01(\x0e2\x1c.store.v1.KeyTransferChannelR\achannel\"\xa4\x04\n" +
 	"\x03Key\x12*\n" +
 	"\tpublic_id\x18\x01 \x01(\tB\r\xbaH\n" +
 	"r\b\x10\x05:\x04key_R\bpublicId\x12\x1e\n" +
 	"\x04name\x18\x02 \x01(\tB\n" +
-	"\xbaH\ar\x05\x10\x01\x18\x80\x02R\x04name\x12;\n" +
-	"\vcreate_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"createTime\x12;\n" +
-	"\vupdate_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"updateTime\x12=\n" +
-	"\fdestroy_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\vdestroyTime\x12\x1c\n" +
+	"\xbaH\ar\x05\x10\x01\x18\x80\x02R\x04name\x128\n" +
+	"\vcreate_time\x18\x03 \x01(\v2\x17.timestamp.v1.TimestampR\n" +
+	"createTime\x128\n" +
+	"\vupdate_time\x18\x04 \x01(\v2\x17.timestamp.v1.TimestampR\n" +
+	"updateTime\x12:\n" +
+	"\fdestroy_time\x18\x05 \x01(\v2\x17.timestamp.v1.TimestampR\vdestroyTime\x12\x1c\n" +
 	"\tprimitive\x18\x06 \x01(\tR\tprimitive\x12*\n" +
 	"\tpolicy_id\x18\b \x01(\tB\r\xbaH\n" +
 	"r\b\x10\x05:\x04pol_R\bpolicyId\x120\n" +
-	"\x0fcurrent_version\x18\t \x01(\rB\a\xbaH\x04*\x02(\x01R\x0ecurrentVersion\x128\n" +
+	"\x0fcurrent_version\x18\t \x01(\rB\a\xbaH\x04*\x02(\x01R\x0ecurrentVersion\x121\n" +
 	"\x06labels\x18\n" +
-	" \x03(\v2 .caas.storage.v1.Key.LabelsEntryR\x06labels\x127\n" +
+	" \x03(\v2\x19.store.v1.Key.LabelsEntryR\x06labels\x127\n" +
 	"\x05state\x18\v \x01(\x0e2!.caas.crypto.v1.KeyLifecycleStateR\x05state\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
@@ -667,45 +667,45 @@ const file_store_key_proto_rawDesc = "" +
 	" KEY_TRANSFER_CHANNEL_UNSPECIFIED\x10\x00\x12'\n" +
 	"#KEY_TRANSFER_CHANNEL_STORED_PAYLOAD\x10\x01\x12\"\n" +
 	"\x1eKEY_TRANSFER_CHANNEL_PLAINTEXT\x10\x02\x12 \n" +
-	"\x1cKEY_TRANSFER_CHANNEL_WRAPPED\x10\x03B1Z/github.com/agile-crypto/citius-core/store;storeb\x06proto3"
+	"\x1cKEY_TRANSFER_CHANNEL_WRAPPED\x10\x03B4Z2github.com/agile-crypto/citius-core/store/v1;storeb\x06proto3"
 
 var (
-	file_store_key_proto_rawDescOnce sync.Once
-	file_store_key_proto_rawDescData []byte
+	file_store_v1_key_proto_rawDescOnce sync.Once
+	file_store_v1_key_proto_rawDescData []byte
 )
 
-func file_store_key_proto_rawDescGZIP() []byte {
-	file_store_key_proto_rawDescOnce.Do(func() {
-		file_store_key_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_store_key_proto_rawDesc), len(file_store_key_proto_rawDesc)))
+func file_store_v1_key_proto_rawDescGZIP() []byte {
+	file_store_v1_key_proto_rawDescOnce.Do(func() {
+		file_store_v1_key_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_store_v1_key_proto_rawDesc), len(file_store_v1_key_proto_rawDesc)))
 	})
-	return file_store_key_proto_rawDescData
+	return file_store_v1_key_proto_rawDescData
 }
 
-var file_store_key_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_store_key_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
-var file_store_key_proto_goTypes = []any{
-	(KeyVersionStatus)(0),         // 0: caas.storage.v1.KeyVersionStatus
-	(KeyOriginKind)(0),            // 1: caas.storage.v1.KeyOriginKind
-	(KeyTransferChannel)(0),       // 2: caas.storage.v1.KeyTransferChannel
-	(*KeyVersion)(nil),            // 3: caas.storage.v1.KeyVersion
-	(*KeyOrigin)(nil),             // 4: caas.storage.v1.KeyOrigin
-	(*Key)(nil),                   // 5: caas.storage.v1.Key
-	nil,                           // 6: caas.storage.v1.Key.LabelsEntry
-	(*timestamppb.Timestamp)(nil), // 7: google.protobuf.Timestamp
-	(types.KeyLifecycleState)(0),  // 8: caas.crypto.v1.KeyLifecycleState
+var file_store_v1_key_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_store_v1_key_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_store_v1_key_proto_goTypes = []any{
+	(KeyVersionStatus)(0),        // 0: store.v1.KeyVersionStatus
+	(KeyOriginKind)(0),           // 1: store.v1.KeyOriginKind
+	(KeyTransferChannel)(0),      // 2: store.v1.KeyTransferChannel
+	(*KeyVersion)(nil),           // 3: store.v1.KeyVersion
+	(*KeyOrigin)(nil),            // 4: store.v1.KeyOrigin
+	(*Key)(nil),                  // 5: store.v1.Key
+	nil,                          // 6: store.v1.Key.LabelsEntry
+	(*v1.Timestamp)(nil),         // 7: timestamp.v1.Timestamp
+	(types.KeyLifecycleState)(0), // 8: caas.crypto.v1.KeyLifecycleState
 }
-var file_store_key_proto_depIdxs = []int32{
-	7,  // 0: caas.storage.v1.KeyVersion.create_time:type_name -> google.protobuf.Timestamp
-	7,  // 1: caas.storage.v1.KeyVersion.update_time:type_name -> google.protobuf.Timestamp
-	8,  // 2: caas.storage.v1.KeyVersion.state:type_name -> caas.crypto.v1.KeyLifecycleState
-	4,  // 3: caas.storage.v1.KeyVersion.origin:type_name -> caas.storage.v1.KeyOrigin
-	1,  // 4: caas.storage.v1.KeyOrigin.kind:type_name -> caas.storage.v1.KeyOriginKind
-	2,  // 5: caas.storage.v1.KeyOrigin.channel:type_name -> caas.storage.v1.KeyTransferChannel
-	7,  // 6: caas.storage.v1.Key.create_time:type_name -> google.protobuf.Timestamp
-	7,  // 7: caas.storage.v1.Key.update_time:type_name -> google.protobuf.Timestamp
-	7,  // 8: caas.storage.v1.Key.destroy_time:type_name -> google.protobuf.Timestamp
-	6,  // 9: caas.storage.v1.Key.labels:type_name -> caas.storage.v1.Key.LabelsEntry
-	8,  // 10: caas.storage.v1.Key.state:type_name -> caas.crypto.v1.KeyLifecycleState
+var file_store_v1_key_proto_depIdxs = []int32{
+	7,  // 0: store.v1.KeyVersion.create_time:type_name -> timestamp.v1.Timestamp
+	7,  // 1: store.v1.KeyVersion.update_time:type_name -> timestamp.v1.Timestamp
+	8,  // 2: store.v1.KeyVersion.state:type_name -> caas.crypto.v1.KeyLifecycleState
+	4,  // 3: store.v1.KeyVersion.origin:type_name -> store.v1.KeyOrigin
+	1,  // 4: store.v1.KeyOrigin.kind:type_name -> store.v1.KeyOriginKind
+	2,  // 5: store.v1.KeyOrigin.channel:type_name -> store.v1.KeyTransferChannel
+	7,  // 6: store.v1.Key.create_time:type_name -> timestamp.v1.Timestamp
+	7,  // 7: store.v1.Key.update_time:type_name -> timestamp.v1.Timestamp
+	7,  // 8: store.v1.Key.destroy_time:type_name -> timestamp.v1.Timestamp
+	6,  // 9: store.v1.Key.labels:type_name -> store.v1.Key.LabelsEntry
+	8,  // 10: store.v1.Key.state:type_name -> caas.crypto.v1.KeyLifecycleState
 	11, // [11:11] is the sub-list for method output_type
 	11, // [11:11] is the sub-list for method input_type
 	11, // [11:11] is the sub-list for extension type_name
@@ -713,27 +713,27 @@ var file_store_key_proto_depIdxs = []int32{
 	0,  // [0:11] is the sub-list for field type_name
 }
 
-func init() { file_store_key_proto_init() }
-func file_store_key_proto_init() {
-	if File_store_key_proto != nil {
+func init() { file_store_v1_key_proto_init() }
+func file_store_v1_key_proto_init() {
+	if File_store_v1_key_proto != nil {
 		return
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_store_key_proto_rawDesc), len(file_store_key_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_store_v1_key_proto_rawDesc), len(file_store_v1_key_proto_rawDesc)),
 			NumEnums:      3,
 			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
-		GoTypes:           file_store_key_proto_goTypes,
-		DependencyIndexes: file_store_key_proto_depIdxs,
-		EnumInfos:         file_store_key_proto_enumTypes,
-		MessageInfos:      file_store_key_proto_msgTypes,
+		GoTypes:           file_store_v1_key_proto_goTypes,
+		DependencyIndexes: file_store_v1_key_proto_depIdxs,
+		EnumInfos:         file_store_v1_key_proto_enumTypes,
+		MessageInfos:      file_store_v1_key_proto_msgTypes,
 	}.Build()
-	File_store_key_proto = out.File
-	file_store_key_proto_goTypes = nil
-	file_store_key_proto_depIdxs = nil
+	File_store_v1_key_proto = out.File
+	file_store_v1_key_proto_goTypes = nil
+	file_store_v1_key_proto_depIdxs = nil
 }

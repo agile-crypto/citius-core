@@ -119,6 +119,29 @@ func TestGRPCCode_conflict_mapsToAborted(t *testing.T) {
 	}
 }
 
+func TestIsStaleVersion(t *testing.T) {
+	ctx := context.Background()
+	if !errors.IsStaleVersion(errors.New(ctx, testOp, errors.CodeStaleVersion, "lost cas")) {
+		t.Error("expected IsStaleVersion=true for CodeStaleVersion")
+	}
+	if errors.IsStaleVersion(errors.New(ctx, testOp, errors.CodeConflict, "deadlock")) {
+		t.Error("expected IsStaleVersion=false for CodeConflict")
+	}
+	if errors.IsConflict(errors.New(ctx, testOp, errors.CodeStaleVersion, "lost cas")) {
+		t.Error("expected IsConflict=false for CodeStaleVersion: codes are flat")
+	}
+	if errors.IsStaleVersion(stderrors.New("plain error")) {
+		t.Error("expected IsStaleVersion=false for plain error")
+	}
+}
+
+func TestGRPCCode_staleVersion_mapsToAborted(t *testing.T) {
+	err := errors.New(context.Background(), testOp, errors.CodeStaleVersion, "lost cas")
+	if c := errors.GRPCCode(err); c != codes.Aborted {
+		t.Errorf("GRPCCode: got %v want %v", c, codes.Aborted)
+	}
+}
+
 // TestCode_valuesArePinned guards the append-only rule: inserting or
 // reordering a constant changes an integer value and fails this test.
 func TestCode_valuesArePinned(t *testing.T) {
@@ -142,6 +165,7 @@ func TestCode_valuesArePinned(t *testing.T) {
 		{"CodeDataLoss", errors.CodeDataLoss, 12},
 		{"CodeFailedPrecondition", errors.CodeFailedPrecondition, 13},
 		{"CodeConflict", errors.CodeConflict, 14},
+		{"CodeStaleVersion", errors.CodeStaleVersion, 15},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -3,9 +3,12 @@ package policy_test
 import (
 	"context"
 	"testing"
+	"time"
 
 	core "github.com/agile-crypto/citius-core"
 	"github.com/agile-crypto/citius-core/policy"
+	storepb "github.com/agile-crypto/citius-core/store/v1"
+	"github.com/agile-crypto/citius-core/timestamp/v1"
 )
 
 func TestPolicy_VetForWrite_Create_happyPath(t *testing.T) {
@@ -31,6 +34,29 @@ func TestPolicy_Clone_independent(t *testing.T) {
 	c.StoredPolicy().Labels["team"] = "platform"
 	if p.StoredPolicy().Labels["team"] != "security" {
 		t.Error("Clone() did not produce an independent copy")
+	}
+}
+
+// The time getters return copies: changing what they return does not change
+// the policy.
+func TestPolicy_TimeGetters_ReturnCopies(t *testing.T) {
+	created := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	p := policy.New(&storepb.StoredPolicy{
+		CreateTime: timestamp.New(created),
+		UpdateTime: timestamp.New(created),
+	})
+
+	p.CreateTime().Timestamp.Seconds = 0
+	p.UpdateTime().Timestamp.Seconds = 0
+
+	if got := p.CreateTime().AsTime(); !got.Equal(created) {
+		t.Errorf("CreateTime changed through its getter: %v, want %v", got, created)
+	}
+	if got := p.UpdateTime().AsTime(); !got.Equal(created) {
+		t.Errorf("UpdateTime changed through its getter: %v, want %v", got, created)
+	}
+	if p.CreateTime() == p.StoredPolicy().GetCreateTime() {
+		t.Error("CreateTime returned the stored message, not a copy")
 	}
 }
 

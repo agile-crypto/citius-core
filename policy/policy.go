@@ -6,9 +6,9 @@ import (
 
 	core "github.com/agile-crypto/citius-core"
 	"github.com/agile-crypto/citius-core/errors"
-	storepb "github.com/agile-crypto/citius-core/store"
+	storepb "github.com/agile-crypto/citius-core/store/v1"
+	"github.com/agile-crypto/citius-core/timestamp/v1"
 	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 // Policy is the domain representation of an access-control / algorithm policy.
@@ -74,14 +74,15 @@ func (p *Policy) HasValidVersion() bool {
 	return p.stored.GetVersion() == "" || p.Version() > 0
 }
 
-// CreateTime returns when the policy was created, or nil if not recorded.
-func (p *Policy) CreateTime() *timestamppb.Timestamp {
+// CreateTime returns a copy of when the policy was created, or nil if not
+// recorded. A copy, so that a caller changing it does not change the policy.
+func (p *Policy) CreateTime() *timestamp.Timestamp {
 	return proto.CloneOf(p.stored.GetCreateTime())
 }
 
-// UpdateTime returns when the policy was last written, or nil if not
+// UpdateTime returns a copy of when the policy was last written, or nil if not
 // recorded.
-func (p *Policy) UpdateTime() *timestamppb.Timestamp {
+func (p *Policy) UpdateTime() *timestamp.Timestamp {
 	return proto.CloneOf(p.stored.GetUpdateTime())
 }
 
