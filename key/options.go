@@ -4,7 +4,7 @@ import (
 	"sync"
 
 	types "github.com/agile-crypto/citius-api-go/gen/go/types"
-	storepb "github.com/agile-crypto/citius-core/store"
+	storepb "github.com/agile-crypto/citius-core/store/v1"
 )
 
 // getOpts - iterate the inbound Options and return a struct

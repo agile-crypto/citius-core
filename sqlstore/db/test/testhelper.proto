@@ -2,12 +2,12 @@ syntax = "proto3";
 
 package caas.db.test.helper.v1;
 
-import "timestamp/timestamp.proto";
+import "timestamp/v1/timestamp.proto";
 
 option go_package = "github.com/agile-crypto/citius-core/sqlstore/db/test;testhelper";
 
 message User {
-    // @gotags: gorm:"primaryKey;not null" 
+    // @gotags: gorm:"primaryKey;not null"
     string public_id = 1;
     // @gotags: gorm:"not null;uniqueIndex:user_version_idx"
     string name = 2;
@@ -15,8 +15,8 @@ message User {
     string email = 3;
     // @gotags: gorm:"not null;uniqueIndex:user_version_idx"
     uint32 version = 4;
-    caas.timestamp.v1.Timestamp create_time = 5;
-    caas.timestamp.v1.Timestamp update_time = 6;
+    timestamp.v1.Timestamp create_time = 5;
+    timestamp.v1.Timestamp update_time = 6;
     // @gotags: gorm:"not null"
     string role_id = 7;
     // @gotags: gorm:"foreignKey:RoleId"
@@ -28,16 +28,16 @@ message User {
 }
 
 message Role {
-    // @gotags: gorm:"primaryKey;not null" 
+    // @gotags: gorm:"primaryKey;not null"
     string public_id = 1;
     // @gotags: gorm:"not null;uniqueIndex"
     string name = 2;
-    caas.timestamp.v1.Timestamp create_time = 3;
-    caas.timestamp.v1.Timestamp update_time = 4;
+    timestamp.v1.Timestamp create_time = 3;
+    timestamp.v1.Timestamp update_time = 4;
 }
 
 message UserMetadata {
-    // @gotags: gorm:"primaryKey;autoIncrement" 
+    // @gotags: gorm:"primaryKey;autoIncrement"
     uint32 id = 1;
     string key = 2;
     string value = 3;
@@ -45,7 +45,7 @@ message UserMetadata {
 }
 
 message Metadata {
-    // @gotags: gorm:"primaryKey;autoIncrement" 
+    // @gotags: gorm:"primaryKey;autoIncrement"
     uint32 id = 1;
     string key = 2;
     string value = 3;

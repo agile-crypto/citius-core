@@ -9,8 +9,8 @@ import (
 	core "github.com/agile-crypto/citius-core"
 	"github.com/agile-crypto/citius-core/errors"
 	"github.com/agile-crypto/citius-core/storage"
-	storepb "github.com/agile-crypto/citius-core/store"
-	"github.com/agile-crypto/citius-core/timestamp"
+	storepb "github.com/agile-crypto/citius-core/store/v1"
+	"github.com/agile-crypto/citius-core/timestamp/v1"
 	"google.golang.org/protobuf/proto"
 )
 

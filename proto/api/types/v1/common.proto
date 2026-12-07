@@ -218,19 +218,19 @@ message UniversalSecurityProperties {
   // Security strength in bits (e.g., 128, 192, 256).
   // Request: Minimum required strength. Template: Provided strength.
   uint32 security_strength_bits = 1;
-  
+
   // NIST post-quantum security level (1-5).
   // Primarily relevant for post-quantum algorithms.
   NistSecurityLevel nist_security_level = 2;
-  
+
   // Whether the algorithm is quantum-safe (resistant to quantum attacks).
   // Request: If true, only quantum-safe algorithms match.
   // Template: Declares quantum safety status.
   optional bool quantum_safe = 3;
-  
+
   // NIST standardization status.
   NistStatus nist_status = 4;
-  
+
   // Whether FIPS 140-2/3 approved.
   // Request: If true, only FIPS-approved algorithms match.
   // Template: Declares FIPS approval status.
@@ -257,19 +257,19 @@ message SignatureScopeSpec {
     defined_only: true,
     not_in: [0]
   }];
-  
+
   // OPTIONAL: Security properties (omit fields if unknown)
   UniversalSecurityProperties security = 2;
-  
+
   // Signature-specific properties (optional - nil means unknown)
   // Non-malleable: Cannot create alternate valid signature for same message.
   // Relevant for: Bitcoin transactions, unique signature requirements.
   optional bool non_malleable = 3;
-  
+
   // Deterministic: Same input always produces same signature.
   // Relevant for: Reproducibility, testing, side-channel resistance.
   optional bool deterministic = 4;
-  
+
   // Extensibility: Additional properties not covered by typed fields.
   // Use for vendor-specific, compliance, or future requirements.
   map<string, string> additional_properties = 15;
@@ -282,14 +282,14 @@ message AeadScopeSpec {
     defined_only: true,
     not_in: [0]
   }];
-  
+
   UniversalSecurityProperties security = 2;
-  
+
   // AEAD-specific properties (optional - nil means unknown)
   // Nonce misuse resistant: Safe even if nonce is reused.
   // Examples: AES-GCM-SIV, AES-SIV
   optional bool nonce_misuse_resistant = 3;
-  
+
   // Extensibility: Additional properties not covered by typed fields.
   map<string, string> additional_properties = 15;
 }
@@ -300,9 +300,9 @@ message MacScopeSpec {
     defined_only: true,
     not_in: [0]
   }];
-  
+
   UniversalSecurityProperties security = 2;
-  
+
   // Extensibility: Additional properties not covered by typed fields.
   map<string, string> additional_properties = 15;
 }
@@ -313,9 +313,9 @@ message KemScopeSpec {
     defined_only: true,
     not_in: [0]
   }];
-  
+
   UniversalSecurityProperties security = 2;
-  
+
   // Extensibility: Additional properties not covered by typed fields.
   map<string, string> additional_properties = 15;
 }
@@ -326,13 +326,13 @@ message KeyAgreementScopeSpec {
     defined_only: true,
     not_in: [0]
   }];
-  
+
   UniversalSecurityProperties security = 2;
-  
+
   // Key agreement specific properties (optional)
   // Perfect forward secrecy support
   optional bool forward_secrecy = 3;
-  
+
   // Extensibility: Additional properties not covered by typed fields.
   map<string, string> additional_properties = 15;
 }
@@ -347,14 +347,14 @@ message KdfScopeSpec {
     defined_only: true,
     not_in: [0]
   }];
-  
+
   UniversalSecurityProperties security = 2;
-  
+
   // KDF-specific properties (optional)
   // Memory-hard: Resistant to hardware brute-force (Argon2, scrypt).
   // Only meaningful when scope = KDF_SCOPE_PASSWORD.
   optional bool memory_hard = 3;
-  
+
   // Extensibility: Additional properties not covered by typed fields.
   map<string, string> additional_properties = 15;
 }
@@ -365,9 +365,9 @@ message HashScopeSpec {
     defined_only: true,
     not_in: [0]
   }];
-  
+
   UniversalSecurityProperties security = 2;
-  
+
   // Extensibility: Additional properties not covered by typed fields.
   map<string, string> additional_properties = 15;
 }
@@ -378,9 +378,9 @@ message KeyWrappingScopeSpec {
     defined_only: true,
     not_in: [0]
   }];
-  
+
   UniversalSecurityProperties security = 2;
-  
+
   // Extensibility: Additional properties not covered by typed fields.
   map<string, string> additional_properties = 15;
 }
@@ -391,9 +391,9 @@ message SymmetricCipherScopeSpec {
     defined_only: true,
     not_in: [0]
   }];
-  
+
   UniversalSecurityProperties security = 2;
-  
+
   // Extensibility: Additional properties not covered by typed fields.
   map<string, string> additional_properties = 15;
 }
@@ -413,9 +413,9 @@ message DiskEncryptionScopeSpec {
     defined_only: true,
     not_in: [0]
   }];
-  
+
   UniversalSecurityProperties security = 2;
-  
+
   // Extensibility: Additional properties not covered by typed fields.
   map<string, string> additional_properties = 15;
 }
@@ -437,10 +437,10 @@ message GenericSecretScopeSpec {
     defined_only: true,
     not_in: [0]
   }];
-  
+
   // OPTIONAL: Security properties (e.g., minimum strength for pre-shared secrets)
   UniversalSecurityProperties security = 2;
-  
+
   // Extensibility: Additional properties not covered by typed fields.
   map<string, string> additional_properties = 15;
 }
@@ -460,9 +460,9 @@ message AsymmetricEncryptionScopeSpec {
     defined_only: true,
     not_in: [0]
   }];
-  
+
   UniversalSecurityProperties security = 2;
-  
+
   // Extensibility: Additional properties not covered by typed fields.
   map<string, string> additional_properties = 15;
 }
@@ -484,7 +484,7 @@ message AsymmetricEncryptionScopeSpec {
 message ScopeSpecification {
   oneof scope_spec {
     option (buf.validate.oneof).required = true;
-    
+
     SignatureScopeSpec signature = 1;
     AeadScopeSpec aead = 2;
     MacScopeSpec mac = 3;
@@ -527,70 +527,70 @@ message FormalSecurityNotions {
   // ========================================================================
   // Encryption Security Notions
   // ========================================================================
-  
+
   // IND-CPA: Indistinguishability under Chosen-Plaintext Attack
   // Ciphertexts don't reveal which message was encrypted.
   optional bool ind_cpa = 1;
-  
+
   // IND-CCA1: Indistinguishability under Chosen-Ciphertext Attack (lunch-time)
   // Adversary can decrypt before seeing challenge ciphertext.
   optional bool ind_cca1 = 2;
-  
+
   // IND-CCA2: Indistinguishability under Adaptive Chosen-Ciphertext Attack
   // Adversary can decrypt before AND after seeing challenge (except challenge itself).
   // This is the standard security notion for authenticated encryption.
   optional bool ind_cca2 = 3;
-  
+
   // NM-CPA: Non-malleability under Chosen-Plaintext Attack
   // Cannot create related ciphertext from observed ciphertext.
   optional bool nm_cpa = 4;
-  
+
   // INT-CTXT: Integrity of Ciphertext
   // Cannot forge valid ciphertext without the key.
   optional bool int_ctxt = 5;
-  
+
   // INT-PTXT: Integrity of Plaintext
   // Cannot modify plaintext undetectably.
   optional bool int_ptxt = 6;
-  
+
   // ========================================================================
   // Signature/MAC Security Notions
   // ========================================================================
-  
+
   // EUF-CMA: Existential Unforgeability under Chosen-Message Attack
   // Cannot forge signature on any new message.
   optional bool euf_cma = 10;
-  
+
   // sUF-CMA: Strong Unforgeability under Chosen-Message Attack
   // Cannot forge new signature even on already-signed message.
   // Implies non-malleability (e.g., ECDSA lacks this, Ed25519 has it).
   optional bool suf_cma = 11;
-  
+
   // PRF: Pseudorandom Function
   // Output indistinguishable from random function.
   optional bool prf = 12;
-  
+
   // ========================================================================
   // Hash Security Notions
   // ========================================================================
-  
+
   // Pre-image resistance: Cannot find input given output.
   optional bool preimage_resistant = 20;
-  
+
   // Second pre-image resistance: Cannot find different input with same output.
   optional bool second_preimage_resistant = 21;
-  
+
   // Collision resistance: Cannot find any two inputs with same output.
   optional bool collision_resistant = 22;
-  
+
   // ========================================================================
   // KEM/Key Agreement Notions
   // ========================================================================
-  
+
   // OW-CCA: One-wayness under Chosen-Ciphertext Attack
   // Weaker notion, applicable to legacy KEMs like RSA-KEM.
   optional bool ow_cca = 30;
-  
+
   // IND-CCA2 for KEM: Indistinguishability under Adaptive Chosen-Ciphertext Attack.
   // Primary security target for modern KEMs (ML-KEM / FIPS 203, CRYSTALS-Kyber).
   // Strictly stronger than OW-CCA.
@@ -603,17 +603,17 @@ message PracticalSecurityOutcomes {
   // Confidentiality: Unauthorized parties cannot read the data.
   // True for: AEAD, Symmetric Cipher, Hybrid Encryption
   bool confidentiality = 1;
-  
+
   // Integrity: Modifications to data are detectable.
   // True for: AEAD, MAC, Signature
   // Note: Hash provides integrity detection only when the digest itself is
   // authenticated (e.g., signed or stored in a trusted location).
   bool integrity = 2;
-  
+
   // Authenticity: Data origin is verifiable.
   // True for: AEAD (shared-key), MAC, Signature
   bool authenticity = 3;
-  
+
   // Non-repudiation: Origin cannot be denied (requires asymmetric key).
   // True for: Signature ONLY
   bool non_repudiation = 4;
@@ -623,16 +623,16 @@ message PracticalSecurityOutcomes {
 message OperationalBounds {
   // Authentication strength in bits (e.g., 128 for GCM with 128-bit tag).
   uint32 authentication_strength_bits = 1;
-  
+
   // Maximum messages that can be safely encrypted with one key.
   // Beyond this, collision probability becomes significant.
   // Example: 2^32 for AES-GCM with random nonces.
   uint64 max_messages_per_key = 2;
-  
+
   // Maximum total plaintext bytes per key.
   // Example: 64GB (2^36 bytes) for AES-GCM.
   uint64 max_plaintext_bytes_per_key = 3;
-  
+
   // Probability bound for successful attack.
   // Format: power-of-two notation "2^N" (e.g., "2^-32") or scientific "XeY" (e.g., "2.33e-10").
   // Parsers MUST handle both forms. Stored as string to preserve precision.
@@ -674,13 +674,13 @@ message OperationalBounds {
 message SecurityGuarantees {
   // Formal cryptographic security notions.
   FormalSecurityNotions formal = 1;
-  
+
   // Practical security outcomes (high-level goals).
   PracticalSecurityOutcomes practical = 2;
-  
+
   // Operational bounds for safe usage.
   OperationalBounds bounds = 3;
-  
+
   // Extensibility: Additional security properties not covered by typed fields.
   // Use for:
   //   - Vendor-specific security claims (e.g., "fips_certified_module": "NCCoE-2024-001")
@@ -830,14 +830,14 @@ enum CryptoOperation {
   // Use with standard signature templates (e.g., ecdsa-p256-sha256-der).
   CRYPTO_OPERATION_SIGN = 20;
   CRYPTO_OPERATION_VERIFY = 21;
-  
+
   // DIGEST_SIGN/DIGEST_VERIFY: Caller provides pre-computed digest.
   // Service signs/verifies the digest directly without hashing.
   // Use with prehashed templates (e.g., ecdsa-p256-prehashed-der).
   // PKCS#11 equivalent: C_Sign with CKM_ECDSA (no hash mechanism).
   CRYPTO_OPERATION_DIGEST_SIGN = 22;
   CRYPTO_OPERATION_DIGEST_VERIFY = 23;
-  
+
   // 24, 25: SIGN_RECOVER / VERIFY_RECOVER (RSA message recovery,
   // PKCS#11 C_SignRecoverInit / C_VerifyRecoverInit) removed as out of scope.
 

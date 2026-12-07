@@ -8,10 +8,14 @@ lint:
   use:
     - BASIC
   except:
-    # api/types/common.proto is a source-only copy kept here purely for
-    # cross-package import resolution (citius-core generates only store/) —
-    # its own package/go_package intentionally point at citius-api-go, not here.
     - IMPORT_USED
+  ignore:
+    # api/types/v1/common.proto is a source-only copy of citius-api's file, kept
+    # here only so the store protos' imports resolve; citius-core generates only
+    # store/ and timestamp/. It keeps citius-api's package (caas.crypto.v1) and
+    # go_package, the names its Go types are registered under at run time, so it
+    # cannot follow this module's directory/package rules.
+    - api
 build:
   excludes:
     - google

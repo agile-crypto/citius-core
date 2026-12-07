@@ -1,6 +1,6 @@
 // Package timestamp provides the time type of persisted store messages.
 //
-// [Timestamp] is generated from proto/timestamp/timestamp.proto: a message
+// [Timestamp] is generated from proto/timestamp/v1/timestamp.proto: a message
 // wrapping google.protobuf.Timestamp, so the store messages keep a standard
 // protobuf encoding for the Vault KV storage backend. This file adds what GORM
 // needs to store it in a native time column on PostgreSQL and SQLite:

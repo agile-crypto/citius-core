@@ -2,13 +2,13 @@
 // versions:
 // 	protoc-gen-go v1.36.12
 // 	protoc        (unknown)
-// source: store/session.proto
+// source: store/v1/session.proto
 
 package store
 
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
-	timestamp "github.com/agile-crypto/citius-core/timestamp"
+	v1 "github.com/agile-crypto/citius-core/timestamp/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -60,11 +60,11 @@ func (x SessionStatus) String() string {
 }
 
 func (SessionStatus) Descriptor() protoreflect.EnumDescriptor {
-	return file_store_session_proto_enumTypes[0].Descriptor()
+	return file_store_v1_session_proto_enumTypes[0].Descriptor()
 }
 
 func (SessionStatus) Type() protoreflect.EnumType {
-	return &file_store_session_proto_enumTypes[0]
+	return &file_store_v1_session_proto_enumTypes[0]
 }
 
 func (x SessionStatus) Number() protoreflect.EnumNumber {
@@ -73,7 +73,7 @@ func (x SessionStatus) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SessionStatus.Descriptor instead.
 func (SessionStatus) EnumDescriptor() ([]byte, []int) {
-	return file_store_session_proto_rawDescGZIP(), []int{0}
+	return file_store_v1_session_proto_rawDescGZIP(), []int{0}
 }
 
 // StoredSession holds the state for a multi-part streaming operation.
@@ -83,16 +83,16 @@ type StoredSession struct {
 	KeyId         string                 `protobuf:"bytes,2,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
 	Operation     string                 `protobuf:"bytes,3,opt,name=operation,proto3" json:"operation,omitempty"` // "sign", "verify", "encrypt", "decrypt"
 	State         []byte                 `protobuf:"bytes,4,opt,name=state,proto3" json:"state,omitempty"`         // provider-specific serialised state
-	Status        SessionStatus          `protobuf:"varint,5,opt,name=status,proto3,enum=caas.storage.v1.SessionStatus" json:"status,omitempty"`
-	CreateTime    *timestamp.Timestamp   `protobuf:"bytes,6,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
-	ExpireTime    *timestamp.Timestamp   `protobuf:"bytes,7,opt,name=expire_time,json=expireTime,proto3" json:"expire_time,omitempty"`
+	Status        SessionStatus          `protobuf:"varint,5,opt,name=status,proto3,enum=store.v1.SessionStatus" json:"status,omitempty"`
+	CreateTime    *v1.Timestamp          `protobuf:"bytes,6,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	ExpireTime    *v1.Timestamp          `protobuf:"bytes,7,opt,name=expire_time,json=expireTime,proto3" json:"expire_time,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *StoredSession) Reset() {
 	*x = StoredSession{}
-	mi := &file_store_session_proto_msgTypes[0]
+	mi := &file_store_v1_session_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -104,7 +104,7 @@ func (x *StoredSession) String() string {
 func (*StoredSession) ProtoMessage() {}
 
 func (x *StoredSession) ProtoReflect() protoreflect.Message {
-	mi := &file_store_session_proto_msgTypes[0]
+	mi := &file_store_v1_session_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -117,7 +117,7 @@ func (x *StoredSession) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StoredSession.ProtoReflect.Descriptor instead.
 func (*StoredSession) Descriptor() ([]byte, []int) {
-	return file_store_session_proto_rawDescGZIP(), []int{0}
+	return file_store_v1_session_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *StoredSession) GetPublicId() string {
@@ -155,66 +155,66 @@ func (x *StoredSession) GetStatus() SessionStatus {
 	return SessionStatus_SESSION_STATUS_UNSPECIFIED
 }
 
-func (x *StoredSession) GetCreateTime() *timestamp.Timestamp {
+func (x *StoredSession) GetCreateTime() *v1.Timestamp {
 	if x != nil {
 		return x.CreateTime
 	}
 	return nil
 }
 
-func (x *StoredSession) GetExpireTime() *timestamp.Timestamp {
+func (x *StoredSession) GetExpireTime() *v1.Timestamp {
 	if x != nil {
 		return x.ExpireTime
 	}
 	return nil
 }
 
-var File_store_session_proto protoreflect.FileDescriptor
+var File_store_v1_session_proto protoreflect.FileDescriptor
 
-const file_store_session_proto_rawDesc = "" +
+const file_store_v1_session_proto_rawDesc = "" +
 	"\n" +
-	"\x13store/session.proto\x12\x0fcaas.storage.v1\x1a\x19timestamp/timestamp.proto\x1a\x1bbuf/validate/validate.proto\"\xd6\x02\n" +
+	"\x16store/v1/session.proto\x12\bstore.v1\x1a\x1ctimestamp/v1/timestamp.proto\x1a\x1bbuf/validate/validate.proto\"\xc5\x02\n" +
 	"\rStoredSession\x12*\n" +
 	"\tpublic_id\x18\x01 \x01(\tB\r\xbaH\n" +
 	"r\b\x10\x05:\x04ses_R\bpublicId\x12$\n" +
 	"\x06key_id\x18\x02 \x01(\tB\r\xbaH\n" +
 	"r\b\x10\x05:\x04key_R\x05keyId\x12'\n" +
 	"\toperation\x18\x03 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18@R\toperation\x12\x14\n" +
-	"\x05state\x18\x04 \x01(\fR\x05state\x126\n" +
-	"\x06status\x18\x05 \x01(\x0e2\x1e.caas.storage.v1.SessionStatusR\x06status\x12=\n" +
-	"\vcreate_time\x18\x06 \x01(\v2\x1c.caas.timestamp.v1.TimestampR\n" +
-	"createTime\x12=\n" +
-	"\vexpire_time\x18\a \x01(\v2\x1c.caas.timestamp.v1.TimestampR\n" +
+	"\x05state\x18\x04 \x01(\fR\x05state\x12/\n" +
+	"\x06status\x18\x05 \x01(\x0e2\x17.store.v1.SessionStatusR\x06status\x128\n" +
+	"\vcreate_time\x18\x06 \x01(\v2\x17.timestamp.v1.TimestampR\n" +
+	"createTime\x128\n" +
+	"\vexpire_time\x18\a \x01(\v2\x17.timestamp.v1.TimestampR\n" +
 	"expireTime*\x84\x01\n" +
 	"\rSessionStatus\x12\x1e\n" +
 	"\x1aSESSION_STATUS_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15SESSION_STATUS_ACTIVE\x10\x01\x12\x1c\n" +
 	"\x18SESSION_STATUS_FINALISED\x10\x02\x12\x1a\n" +
-	"\x16SESSION_STATUS_EXPIRED\x10\x03B1Z/github.com/agile-crypto/citius-core/store;storeb\x06proto3"
+	"\x16SESSION_STATUS_EXPIRED\x10\x03B4Z2github.com/agile-crypto/citius-core/store/v1;storeb\x06proto3"
 
 var (
-	file_store_session_proto_rawDescOnce sync.Once
-	file_store_session_proto_rawDescData []byte
+	file_store_v1_session_proto_rawDescOnce sync.Once
+	file_store_v1_session_proto_rawDescData []byte
 )
 
-func file_store_session_proto_rawDescGZIP() []byte {
-	file_store_session_proto_rawDescOnce.Do(func() {
-		file_store_session_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_store_session_proto_rawDesc), len(file_store_session_proto_rawDesc)))
+func file_store_v1_session_proto_rawDescGZIP() []byte {
+	file_store_v1_session_proto_rawDescOnce.Do(func() {
+		file_store_v1_session_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_store_v1_session_proto_rawDesc), len(file_store_v1_session_proto_rawDesc)))
 	})
-	return file_store_session_proto_rawDescData
+	return file_store_v1_session_proto_rawDescData
 }
 
-var file_store_session_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_store_session_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
-var file_store_session_proto_goTypes = []any{
-	(SessionStatus)(0),          // 0: caas.storage.v1.SessionStatus
-	(*StoredSession)(nil),       // 1: caas.storage.v1.StoredSession
-	(*timestamp.Timestamp)(nil), // 2: caas.timestamp.v1.Timestamp
+var file_store_v1_session_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_store_v1_session_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
+var file_store_v1_session_proto_goTypes = []any{
+	(SessionStatus)(0),    // 0: store.v1.SessionStatus
+	(*StoredSession)(nil), // 1: store.v1.StoredSession
+	(*v1.Timestamp)(nil),  // 2: timestamp.v1.Timestamp
 }
-var file_store_session_proto_depIdxs = []int32{
-	0, // 0: caas.storage.v1.StoredSession.status:type_name -> caas.storage.v1.SessionStatus
-	2, // 1: caas.storage.v1.StoredSession.create_time:type_name -> caas.timestamp.v1.Timestamp
-	2, // 2: caas.storage.v1.StoredSession.expire_time:type_name -> caas.timestamp.v1.Timestamp
+var file_store_v1_session_proto_depIdxs = []int32{
+	0, // 0: store.v1.StoredSession.status:type_name -> store.v1.SessionStatus
+	2, // 1: store.v1.StoredSession.create_time:type_name -> timestamp.v1.Timestamp
+	2, // 2: store.v1.StoredSession.expire_time:type_name -> timestamp.v1.Timestamp
 	3, // [3:3] is the sub-list for method output_type
 	3, // [3:3] is the sub-list for method input_type
 	3, // [3:3] is the sub-list for extension type_name
@@ -222,27 +222,27 @@ var file_store_session_proto_depIdxs = []int32{
 	0, // [0:3] is the sub-list for field type_name
 }
 
-func init() { file_store_session_proto_init() }
-func file_store_session_proto_init() {
-	if File_store_session_proto != nil {
+func init() { file_store_v1_session_proto_init() }
+func file_store_v1_session_proto_init() {
+	if File_store_v1_session_proto != nil {
 		return
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_store_session_proto_rawDesc), len(file_store_session_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_store_v1_session_proto_rawDesc), len(file_store_v1_session_proto_rawDesc)),
 			NumEnums:      1,
 			NumMessages:   1,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
-		GoTypes:           file_store_session_proto_goTypes,
-		DependencyIndexes: file_store_session_proto_depIdxs,
-		EnumInfos:         file_store_session_proto_enumTypes,
-		MessageInfos:      file_store_session_proto_msgTypes,
+		GoTypes:           file_store_v1_session_proto_goTypes,
+		DependencyIndexes: file_store_v1_session_proto_depIdxs,
+		EnumInfos:         file_store_v1_session_proto_enumTypes,
+		MessageInfos:      file_store_v1_session_proto_msgTypes,
 	}.Build()
-	File_store_session_proto = out.File
-	file_store_session_proto_goTypes = nil
-	file_store_session_proto_depIdxs = nil
+	File_store_v1_session_proto = out.File
+	file_store_v1_session_proto_goTypes = nil
+	file_store_v1_session_proto_depIdxs = nil
 }

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Generates testhelper.pb.go from testhelper.proto. The proto imports
-# timestamp/timestamp.proto from the module's proto/ directory.
+# timestamp/v1/timestamp.proto from the module's proto/ directory.
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

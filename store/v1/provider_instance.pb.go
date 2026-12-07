@@ -2,13 +2,13 @@
 // versions:
 // 	protoc-gen-go v1.36.12
 // 	protoc        (unknown)
-// source: store/provider_instance.proto
+// source: store/v1/provider_instance.proto
 
 package store
 
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
-	timestamp "github.com/agile-crypto/citius-core/timestamp"
+	v1 "github.com/agile-crypto/citius-core/timestamp/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -31,15 +31,15 @@ type StoredProviderInstance struct {
 	ProviderType  string                 `protobuf:"bytes,3,opt,name=provider_type,json=providerType,proto3" json:"provider_type,omitempty"` // "software", "hsm", ...
 	ConfigJson    []byte                 `protobuf:"bytes,4,opt,name=config_json,json=configJson,proto3" json:"config_json,omitempty"`       // opaque provider-specific config
 	IsDefault     bool                   `protobuf:"varint,5,opt,name=is_default,json=isDefault,proto3" json:"is_default,omitempty"`
-	CreateTime    *timestamp.Timestamp   `protobuf:"bytes,6,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
-	UpdateTime    *timestamp.Timestamp   `protobuf:"bytes,7,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
+	CreateTime    *v1.Timestamp          `protobuf:"bytes,6,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	UpdateTime    *v1.Timestamp          `protobuf:"bytes,7,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *StoredProviderInstance) Reset() {
 	*x = StoredProviderInstance{}
-	mi := &file_store_provider_instance_proto_msgTypes[0]
+	mi := &file_store_v1_provider_instance_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -51,7 +51,7 @@ func (x *StoredProviderInstance) String() string {
 func (*StoredProviderInstance) ProtoMessage() {}
 
 func (x *StoredProviderInstance) ProtoReflect() protoreflect.Message {
-	mi := &file_store_provider_instance_proto_msgTypes[0]
+	mi := &file_store_v1_provider_instance_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -64,7 +64,7 @@ func (x *StoredProviderInstance) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StoredProviderInstance.ProtoReflect.Descriptor instead.
 func (*StoredProviderInstance) Descriptor() ([]byte, []int) {
-	return file_store_provider_instance_proto_rawDescGZIP(), []int{0}
+	return file_store_v1_provider_instance_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *StoredProviderInstance) GetPublicId() string {
@@ -102,25 +102,25 @@ func (x *StoredProviderInstance) GetIsDefault() bool {
 	return false
 }
 
-func (x *StoredProviderInstance) GetCreateTime() *timestamp.Timestamp {
+func (x *StoredProviderInstance) GetCreateTime() *v1.Timestamp {
 	if x != nil {
 		return x.CreateTime
 	}
 	return nil
 }
 
-func (x *StoredProviderInstance) GetUpdateTime() *timestamp.Timestamp {
+func (x *StoredProviderInstance) GetUpdateTime() *v1.Timestamp {
 	if x != nil {
 		return x.UpdateTime
 	}
 	return nil
 }
 
-var File_store_provider_instance_proto protoreflect.FileDescriptor
+var File_store_v1_provider_instance_proto protoreflect.FileDescriptor
 
-const file_store_provider_instance_proto_rawDesc = "" +
+const file_store_v1_provider_instance_proto_rawDesc = "" +
 	"\n" +
-	"\x1dstore/provider_instance.proto\x12\x0fcaas.storage.v1\x1a\x19timestamp/timestamp.proto\x1a\x1bbuf/validate/validate.proto\"\xd2\x02\n" +
+	" store/v1/provider_instance.proto\x12\bstore.v1\x1a\x1ctimestamp/v1/timestamp.proto\x1a\x1bbuf/validate/validate.proto\"\xc8\x02\n" +
 	"\x16StoredProviderInstance\x12*\n" +
 	"\tpublic_id\x18\x01 \x01(\tB\r\xbaH\n" +
 	"r\b\x10\x05:\x04prv_R\bpublicId\x12\x1e\n" +
@@ -130,32 +130,32 @@ const file_store_provider_instance_proto_rawDesc = "" +
 	"\vconfig_json\x18\x04 \x01(\fR\n" +
 	"configJson\x12\x1d\n" +
 	"\n" +
-	"is_default\x18\x05 \x01(\bR\tisDefault\x12=\n" +
-	"\vcreate_time\x18\x06 \x01(\v2\x1c.caas.timestamp.v1.TimestampR\n" +
-	"createTime\x12=\n" +
-	"\vupdate_time\x18\a \x01(\v2\x1c.caas.timestamp.v1.TimestampR\n" +
-	"updateTimeB1Z/github.com/agile-crypto/citius-core/store;storeb\x06proto3"
+	"is_default\x18\x05 \x01(\bR\tisDefault\x128\n" +
+	"\vcreate_time\x18\x06 \x01(\v2\x17.timestamp.v1.TimestampR\n" +
+	"createTime\x128\n" +
+	"\vupdate_time\x18\a \x01(\v2\x17.timestamp.v1.TimestampR\n" +
+	"updateTimeB4Z2github.com/agile-crypto/citius-core/store/v1;storeb\x06proto3"
 
 var (
-	file_store_provider_instance_proto_rawDescOnce sync.Once
-	file_store_provider_instance_proto_rawDescData []byte
+	file_store_v1_provider_instance_proto_rawDescOnce sync.Once
+	file_store_v1_provider_instance_proto_rawDescData []byte
 )
 
-func file_store_provider_instance_proto_rawDescGZIP() []byte {
-	file_store_provider_instance_proto_rawDescOnce.Do(func() {
-		file_store_provider_instance_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_store_provider_instance_proto_rawDesc), len(file_store_provider_instance_proto_rawDesc)))
+func file_store_v1_provider_instance_proto_rawDescGZIP() []byte {
+	file_store_v1_provider_instance_proto_rawDescOnce.Do(func() {
+		file_store_v1_provider_instance_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_store_v1_provider_instance_proto_rawDesc), len(file_store_v1_provider_instance_proto_rawDesc)))
 	})
-	return file_store_provider_instance_proto_rawDescData
+	return file_store_v1_provider_instance_proto_rawDescData
 }
 
-var file_store_provider_instance_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
-var file_store_provider_instance_proto_goTypes = []any{
-	(*StoredProviderInstance)(nil), // 0: caas.storage.v1.StoredProviderInstance
-	(*timestamp.Timestamp)(nil),    // 1: caas.timestamp.v1.Timestamp
+var file_store_v1_provider_instance_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
+var file_store_v1_provider_instance_proto_goTypes = []any{
+	(*StoredProviderInstance)(nil), // 0: store.v1.StoredProviderInstance
+	(*v1.Timestamp)(nil),           // 1: timestamp.v1.Timestamp
 }
-var file_store_provider_instance_proto_depIdxs = []int32{
-	1, // 0: caas.storage.v1.StoredProviderInstance.create_time:type_name -> caas.timestamp.v1.Timestamp
-	1, // 1: caas.storage.v1.StoredProviderInstance.update_time:type_name -> caas.timestamp.v1.Timestamp
+var file_store_v1_provider_instance_proto_depIdxs = []int32{
+	1, // 0: store.v1.StoredProviderInstance.create_time:type_name -> timestamp.v1.Timestamp
+	1, // 1: store.v1.StoredProviderInstance.update_time:type_name -> timestamp.v1.Timestamp
 	2, // [2:2] is the sub-list for method output_type
 	2, // [2:2] is the sub-list for method input_type
 	2, // [2:2] is the sub-list for extension type_name
@@ -163,26 +163,26 @@ var file_store_provider_instance_proto_depIdxs = []int32{
 	0, // [0:2] is the sub-list for field type_name
 }
 
-func init() { file_store_provider_instance_proto_init() }
-func file_store_provider_instance_proto_init() {
-	if File_store_provider_instance_proto != nil {
+func init() { file_store_v1_provider_instance_proto_init() }
+func file_store_v1_provider_instance_proto_init() {
+	if File_store_v1_provider_instance_proto != nil {
 		return
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_store_provider_instance_proto_rawDesc), len(file_store_provider_instance_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_store_v1_provider_instance_proto_rawDesc), len(file_store_v1_provider_instance_proto_rawDesc)),
 			NumEnums:      0,
 			NumMessages:   1,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
-		GoTypes:           file_store_provider_instance_proto_goTypes,
-		DependencyIndexes: file_store_provider_instance_proto_depIdxs,
-		MessageInfos:      file_store_provider_instance_proto_msgTypes,
+		GoTypes:           file_store_v1_provider_instance_proto_goTypes,
+		DependencyIndexes: file_store_v1_provider_instance_proto_depIdxs,
+		MessageInfos:      file_store_v1_provider_instance_proto_msgTypes,
 	}.Build()
-	File_store_provider_instance_proto = out.File
-	file_store_provider_instance_proto_goTypes = nil
-	file_store_provider_instance_proto_depIdxs = nil
+	File_store_v1_provider_instance_proto = out.File
+	file_store_v1_provider_instance_proto_goTypes = nil
+	file_store_v1_provider_instance_proto_depIdxs = nil
 }

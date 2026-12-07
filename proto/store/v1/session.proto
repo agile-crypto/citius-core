@@ -1,9 +1,9 @@
 syntax = "proto3";
 
-package caas.storage.v1;
-option go_package = "github.com/agile-crypto/citius-core/store;store";
+package store.v1;
+option go_package = "github.com/agile-crypto/citius-core/store/v1;store";
 
-import "timestamp/timestamp.proto";
+import "timestamp/v1/timestamp.proto";
 import "buf/validate/validate.proto";
 
 // SessionStatus represents the lifecycle state of a multi-part session.
@@ -21,6 +21,6 @@ message StoredSession {
   string        operation    = 3 [(buf.validate.field).string = {min_len: 1, max_len: 64}];  // "sign", "verify", "encrypt", "decrypt"
   bytes         state        = 4;   // provider-specific serialised state
   SessionStatus status       = 5;
-  caas.timestamp.v1.Timestamp create_time = 6;
-  caas.timestamp.v1.Timestamp expire_time = 7;
+  timestamp.v1.Timestamp create_time = 6;
+  timestamp.v1.Timestamp expire_time = 7;
 }

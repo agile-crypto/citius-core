@@ -2,7 +2,7 @@
 // versions:
 // 	protoc-gen-go v1.36.12
 // 	protoc        (unknown)
-// source: timestamp/timestamp.proto
+// source: timestamp/v1/timestamp.proto
 
 package timestamp
 
@@ -38,7 +38,7 @@ type Timestamp struct {
 
 func (x *Timestamp) Reset() {
 	*x = Timestamp{}
-	mi := &file_timestamp_timestamp_proto_msgTypes[0]
+	mi := &file_timestamp_v1_timestamp_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -50,7 +50,7 @@ func (x *Timestamp) String() string {
 func (*Timestamp) ProtoMessage() {}
 
 func (x *Timestamp) ProtoReflect() protoreflect.Message {
-	mi := &file_timestamp_timestamp_proto_msgTypes[0]
+	mi := &file_timestamp_v1_timestamp_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -63,7 +63,7 @@ func (x *Timestamp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Timestamp.ProtoReflect.Descriptor instead.
 func (*Timestamp) Descriptor() ([]byte, []int) {
-	return file_timestamp_timestamp_proto_rawDescGZIP(), []int{0}
+	return file_timestamp_v1_timestamp_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *Timestamp) GetTimestamp() *timestamppb.Timestamp {
@@ -73,33 +73,33 @@ func (x *Timestamp) GetTimestamp() *timestamppb.Timestamp {
 	return nil
 }
 
-var File_timestamp_timestamp_proto protoreflect.FileDescriptor
+var File_timestamp_v1_timestamp_proto protoreflect.FileDescriptor
 
-const file_timestamp_timestamp_proto_rawDesc = "" +
+const file_timestamp_v1_timestamp_proto_rawDesc = "" +
 	"\n" +
-	"\x19timestamp/timestamp.proto\x12\x11caas.timestamp.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"E\n" +
+	"\x1ctimestamp/v1/timestamp.proto\x12\ftimestamp.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"E\n" +
 	"\tTimestamp\x128\n" +
-	"\ttimestamp\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\ttimestampB9Z7github.com/agile-crypto/citius-core/timestamp;timestampb\x06proto3"
+	"\ttimestamp\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\ttimestampB<Z:github.com/agile-crypto/citius-core/timestamp/v1;timestampb\x06proto3"
 
 var (
-	file_timestamp_timestamp_proto_rawDescOnce sync.Once
-	file_timestamp_timestamp_proto_rawDescData []byte
+	file_timestamp_v1_timestamp_proto_rawDescOnce sync.Once
+	file_timestamp_v1_timestamp_proto_rawDescData []byte
 )
 
-func file_timestamp_timestamp_proto_rawDescGZIP() []byte {
-	file_timestamp_timestamp_proto_rawDescOnce.Do(func() {
-		file_timestamp_timestamp_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_timestamp_timestamp_proto_rawDesc), len(file_timestamp_timestamp_proto_rawDesc)))
+func file_timestamp_v1_timestamp_proto_rawDescGZIP() []byte {
+	file_timestamp_v1_timestamp_proto_rawDescOnce.Do(func() {
+		file_timestamp_v1_timestamp_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_timestamp_v1_timestamp_proto_rawDesc), len(file_timestamp_v1_timestamp_proto_rawDesc)))
 	})
-	return file_timestamp_timestamp_proto_rawDescData
+	return file_timestamp_v1_timestamp_proto_rawDescData
 }
 
-var file_timestamp_timestamp_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
-var file_timestamp_timestamp_proto_goTypes = []any{
-	(*Timestamp)(nil),             // 0: caas.timestamp.v1.Timestamp
+var file_timestamp_v1_timestamp_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
+var file_timestamp_v1_timestamp_proto_goTypes = []any{
+	(*Timestamp)(nil),             // 0: timestamp.v1.Timestamp
 	(*timestamppb.Timestamp)(nil), // 1: google.protobuf.Timestamp
 }
-var file_timestamp_timestamp_proto_depIdxs = []int32{
-	1, // 0: caas.timestamp.v1.Timestamp.timestamp:type_name -> google.protobuf.Timestamp
+var file_timestamp_v1_timestamp_proto_depIdxs = []int32{
+	1, // 0: timestamp.v1.Timestamp.timestamp:type_name -> google.protobuf.Timestamp
 	1, // [1:1] is the sub-list for method output_type
 	1, // [1:1] is the sub-list for method input_type
 	1, // [1:1] is the sub-list for extension type_name
@@ -107,26 +107,26 @@ var file_timestamp_timestamp_proto_depIdxs = []int32{
 	0, // [0:1] is the sub-list for field type_name
 }
 
-func init() { file_timestamp_timestamp_proto_init() }
-func file_timestamp_timestamp_proto_init() {
-	if File_timestamp_timestamp_proto != nil {
+func init() { file_timestamp_v1_timestamp_proto_init() }
+func file_timestamp_v1_timestamp_proto_init() {
+	if File_timestamp_v1_timestamp_proto != nil {
 		return
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_timestamp_timestamp_proto_rawDesc), len(file_timestamp_timestamp_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_timestamp_v1_timestamp_proto_rawDesc), len(file_timestamp_v1_timestamp_proto_rawDesc)),
 			NumEnums:      0,
 			NumMessages:   1,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
-		GoTypes:           file_timestamp_timestamp_proto_goTypes,
-		DependencyIndexes: file_timestamp_timestamp_proto_depIdxs,
-		MessageInfos:      file_timestamp_timestamp_proto_msgTypes,
+		GoTypes:           file_timestamp_v1_timestamp_proto_goTypes,
+		DependencyIndexes: file_timestamp_v1_timestamp_proto_depIdxs,
+		MessageInfos:      file_timestamp_v1_timestamp_proto_msgTypes,
 	}.Build()
-	File_timestamp_timestamp_proto = out.File
-	file_timestamp_timestamp_proto_goTypes = nil
-	file_timestamp_timestamp_proto_depIdxs = nil
+	File_timestamp_v1_timestamp_proto = out.File
+	file_timestamp_v1_timestamp_proto_goTypes = nil
+	file_timestamp_v1_timestamp_proto_depIdxs = nil
 }

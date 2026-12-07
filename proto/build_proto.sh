@@ -16,7 +16,7 @@ NC='\033[0m' # No Color
 
 PROTO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(dirname "$PROTO_DIR")"
-STORE_OUT="${PROJECT_ROOT}/store"
+STORE_OUT="${PROJECT_ROOT}/store/v1"
 
 echo -e "${YELLOW}Checking required tools...${NC}"
 MISSING_TOOLS=0
@@ -48,4 +48,4 @@ protoc-go-inject-tag -input "$STORE_OUT/*.pb.go"
 
 echo -e "\n${GREEN}Done.${NC} Generated:"
 echo "  $STORE_OUT/*.pb.go"
-echo "  $PROJECT_ROOT/timestamp/timestamp.pb.go"
+echo "  $PROJECT_ROOT/timestamp/v1/timestamp.pb.go"

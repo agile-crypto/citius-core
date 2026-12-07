@@ -44,7 +44,7 @@ linters:
         timestamp-is-leaf:
           list-mode: strict
           files:
-            - '**/citius-core/timestamp/*.go'
+            - '**/citius-core/timestamp/v1/*.go'
             - '!$test'
           allow:
             - $gostd

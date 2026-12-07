@@ -8,7 +8,7 @@ import (
 	core "github.com/agile-crypto/citius-core"
 	"github.com/agile-crypto/citius-core/errors"
 	"github.com/agile-crypto/citius-core/template"
-	"github.com/agile-crypto/citius-core/timestamp"
+	"github.com/agile-crypto/citius-core/timestamp/v1"
 	"google.golang.org/protobuf/proto"
 )
 

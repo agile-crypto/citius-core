@@ -7,7 +7,7 @@
 package testhelper
 
 import (
-	timestamp "github.com/agile-crypto/citius-core/timestamp"
+	v1 "github.com/agile-crypto/citius-core/timestamp/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -31,9 +31,9 @@ type User struct {
 	// @gotags: gorm:"not null"
 	Email string `protobuf:"bytes,3,opt,name=email,proto3" json:"email,omitempty" gorm:"not null"`
 	// @gotags: gorm:"not null;uniqueIndex:user_version_idx"
-	Version    uint32               `protobuf:"varint,4,opt,name=version,proto3" json:"version,omitempty" gorm:"not null;uniqueIndex:user_version_idx"`
-	CreateTime *timestamp.Timestamp `protobuf:"bytes,5,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
-	UpdateTime *timestamp.Timestamp `protobuf:"bytes,6,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
+	Version    uint32        `protobuf:"varint,4,opt,name=version,proto3" json:"version,omitempty" gorm:"not null;uniqueIndex:user_version_idx"`
+	CreateTime *v1.Timestamp `protobuf:"bytes,5,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	UpdateTime *v1.Timestamp `protobuf:"bytes,6,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
 	// @gotags: gorm:"not null"
 	RoleId string `protobuf:"bytes,7,opt,name=role_id,json=roleId,proto3" json:"role_id,omitempty" gorm:"not null"`
 	// @gotags: gorm:"foreignKey:RoleId"
@@ -104,14 +104,14 @@ func (x *User) GetVersion() uint32 {
 	return 0
 }
 
-func (x *User) GetCreateTime() *timestamp.Timestamp {
+func (x *User) GetCreateTime() *v1.Timestamp {
 	if x != nil {
 		return x.CreateTime
 	}
 	return nil
 }
 
-func (x *User) GetUpdateTime() *timestamp.Timestamp {
+func (x *User) GetUpdateTime() *v1.Timestamp {
 	if x != nil {
 		return x.UpdateTime
 	}
@@ -151,9 +151,9 @@ type Role struct {
 	// @gotags: gorm:"primaryKey;not null"
 	PublicId string `protobuf:"bytes,1,opt,name=public_id,json=publicId,proto3" json:"public_id,omitempty" gorm:"primaryKey;not null"`
 	// @gotags: gorm:"not null;uniqueIndex"
-	Name          string               `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty" gorm:"not null;uniqueIndex"`
-	CreateTime    *timestamp.Timestamp `protobuf:"bytes,3,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
-	UpdateTime    *timestamp.Timestamp `protobuf:"bytes,4,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
+	Name          string        `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty" gorm:"not null;uniqueIndex"`
+	CreateTime    *v1.Timestamp `protobuf:"bytes,3,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	UpdateTime    *v1.Timestamp `protobuf:"bytes,4,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -202,14 +202,14 @@ func (x *Role) GetName() string {
 	return ""
 }
 
-func (x *Role) GetCreateTime() *timestamp.Timestamp {
+func (x *Role) GetCreateTime() *v1.Timestamp {
 	if x != nil {
 		return x.CreateTime
 	}
 	return nil
 }
 
-func (x *Role) GetUpdateTime() *timestamp.Timestamp {
+func (x *Role) GetUpdateTime() *v1.Timestamp {
 	if x != nil {
 		return x.UpdateTime
 	}
@@ -350,27 +350,27 @@ var File_testhelper_proto protoreflect.FileDescriptor
 
 const file_testhelper_proto_rawDesc = "" +
 	"\n" +
-	"\x10testhelper.proto\x12\x16caas.db.test.helper.v1\x1a\x19timestamp/timestamp.proto\"\x8a\x03\n" +
+	"\x10testhelper.proto\x12\x16caas.db.test.helper.v1\x1a\x1ctimestamp/v1/timestamp.proto\"\x80\x03\n" +
 	"\x04User\x12\x1b\n" +
 	"\tpublic_id\x18\x01 \x01(\tR\bpublicId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
 	"\x05email\x18\x03 \x01(\tR\x05email\x12\x18\n" +
-	"\aversion\x18\x04 \x01(\rR\aversion\x12=\n" +
-	"\vcreate_time\x18\x05 \x01(\v2\x1c.caas.timestamp.v1.TimestampR\n" +
-	"createTime\x12=\n" +
-	"\vupdate_time\x18\x06 \x01(\v2\x1c.caas.timestamp.v1.TimestampR\n" +
+	"\aversion\x18\x04 \x01(\rR\aversion\x128\n" +
+	"\vcreate_time\x18\x05 \x01(\v2\x17.timestamp.v1.TimestampR\n" +
+	"createTime\x128\n" +
+	"\vupdate_time\x18\x06 \x01(\v2\x17.timestamp.v1.TimestampR\n" +
 	"updateTime\x12\x17\n" +
 	"\arole_id\x18\a \x01(\tR\x06roleId\x120\n" +
 	"\x04role\x18\b \x01(\v2\x1c.caas.db.test.helper.v1.RoleR\x04role\x12\x16\n" +
 	"\x06active\x18\t \x01(\bR\x06active\x12@\n" +
 	"\bmetadata\x18\n" +
-	" \x03(\v2$.caas.db.test.helper.v1.UserMetadataR\bmetadata\"\xb5\x01\n" +
+	" \x03(\v2$.caas.db.test.helper.v1.UserMetadataR\bmetadata\"\xab\x01\n" +
 	"\x04Role\x12\x1b\n" +
 	"\tpublic_id\x18\x01 \x01(\tR\bpublicId\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\x12=\n" +
-	"\vcreate_time\x18\x03 \x01(\v2\x1c.caas.timestamp.v1.TimestampR\n" +
-	"createTime\x12=\n" +
-	"\vupdate_time\x18\x04 \x01(\v2\x1c.caas.timestamp.v1.TimestampR\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x128\n" +
+	"\vcreate_time\x18\x03 \x01(\v2\x17.timestamp.v1.TimestampR\n" +
+	"createTime\x128\n" +
+	"\vupdate_time\x18\x04 \x01(\v2\x17.timestamp.v1.TimestampR\n" +
 	"updateTime\"_\n" +
 	"\fUserMetadata\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\rR\x02id\x12\x10\n" +
@@ -396,19 +396,19 @@ func file_testhelper_proto_rawDescGZIP() []byte {
 
 var file_testhelper_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_testhelper_proto_goTypes = []any{
-	(*User)(nil),                // 0: caas.db.test.helper.v1.User
-	(*Role)(nil),                // 1: caas.db.test.helper.v1.Role
-	(*UserMetadata)(nil),        // 2: caas.db.test.helper.v1.UserMetadata
-	(*Metadata)(nil),            // 3: caas.db.test.helper.v1.Metadata
-	(*timestamp.Timestamp)(nil), // 4: caas.timestamp.v1.Timestamp
+	(*User)(nil),         // 0: caas.db.test.helper.v1.User
+	(*Role)(nil),         // 1: caas.db.test.helper.v1.Role
+	(*UserMetadata)(nil), // 2: caas.db.test.helper.v1.UserMetadata
+	(*Metadata)(nil),     // 3: caas.db.test.helper.v1.Metadata
+	(*v1.Timestamp)(nil), // 4: timestamp.v1.Timestamp
 }
 var file_testhelper_proto_depIdxs = []int32{
-	4, // 0: caas.db.test.helper.v1.User.create_time:type_name -> caas.timestamp.v1.Timestamp
-	4, // 1: caas.db.test.helper.v1.User.update_time:type_name -> caas.timestamp.v1.Timestamp
+	4, // 0: caas.db.test.helper.v1.User.create_time:type_name -> timestamp.v1.Timestamp
+	4, // 1: caas.db.test.helper.v1.User.update_time:type_name -> timestamp.v1.Timestamp
 	1, // 2: caas.db.test.helper.v1.User.role:type_name -> caas.db.test.helper.v1.Role
 	2, // 3: caas.db.test.helper.v1.User.metadata:type_name -> caas.db.test.helper.v1.UserMetadata
-	4, // 4: caas.db.test.helper.v1.Role.create_time:type_name -> caas.timestamp.v1.Timestamp
-	4, // 5: caas.db.test.helper.v1.Role.update_time:type_name -> caas.timestamp.v1.Timestamp
+	4, // 4: caas.db.test.helper.v1.Role.create_time:type_name -> timestamp.v1.Timestamp
+	4, // 5: caas.db.test.helper.v1.Role.update_time:type_name -> timestamp.v1.Timestamp
 	6, // [6:6] is the sub-list for method output_type
 	6, // [6:6] is the sub-list for method input_type
 	6, // [6:6] is the sub-list for extension type_name

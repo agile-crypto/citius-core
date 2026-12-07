@@ -404,13 +404,13 @@ SQL, so that a single clock decides what is due.
 
 ### 4.5 Timestamp representation
 
-Persisted store messages (`proto/store/*.proto` in citius-core) stay protobuf messages, so
+Persisted store messages (`proto/store/v1/*.proto` in citius-core) stay protobuf messages, so
 that the Vault KV storage backend keeps encoding them with `proto.Marshal`. Their
-time fields use **`caas.timestamp.v1.Timestamp`**
-(`proto/timestamp/timestamp.proto`), a message wrapping
+time fields use **`timestamp.v1.Timestamp`**
+(`proto/timestamp/v1/timestamp.proto`), a message wrapping
 `google.protobuf.Timestamp`. API messages keep `google.protobuf.Timestamp`.
 
-The Go package `timestamp` of citius-core adds what GORM needs to store the wrapper
+The Go package `timestamp/v1` of citius-core adds what GORM needs to store the wrapper
 in a native time column:
 
 | Method | Role |
@@ -433,7 +433,7 @@ Updates that do not go through a model (raw SQL, `Exec`) or carry an explicit
 `Set(...)` do not stamp, and must set `update_time`
 explicitly. Nullable times (`destroy_time`, `expire_time`) carry no tag.
 
-`timestamp` is a leaf: it imports the standard library
+`timestamp/v1` is a leaf: it imports the standard library
 (`database/sql/driver`, interfaces only), the protobuf runtime and
 citius-core `errors`, and **not GORM**: GORM's interface is satisfied by method
 signature alone, so the store messages do not pull GORM into binaries that never
@@ -621,7 +621,7 @@ Seeding of reference rows is an ordinary migration using
 | Write shaping and result shaping options: `WithVersion`/`WithVersionColumn`, `WithFieldMasks`, `WithNullPaths`, `WithOnConflict`, `WithLockForUpdate`, `WithReturnRowsAffected`, `WithSkipDefaultTransaction`, `WithWhereClause`, `WithLimit`, `WithOrder`, `WithTableName` | Each is one GORM call in a repository (`Where`, `Select`, `clause.OnConflict`, `clause.Locking`, `RowsAffected`, `Limit`, `Order`, `Table`). `CheckRows` (§5.3) keeps the one piece of shared meaning. |
 | `WithVetForWrite`, `WithSkipVetForWrite`, automatic `core.VetForWriter` invocation | With no write choke point, repositories call `VetForWrite` themselves before writing. |
 | Automatic `create_time`/`update_time` stamping by the layer, and `Handle.Now` | Statement time needs no transaction state, so a clock on the handle adds nothing. GORM's own tags stamp the columns (§4.5). |
-| citius-server's `internal/dbv2/timestamp` (code copied from HashiCorp Boundary) | Replaced by citius-core `timestamp`, written anew: BUSL-licensed code is not carried; the column was `timestamp without time zone`, which made range filters with a non-UTC argument miss rows; `Scan` ignored unknown input silently. |
+| citius-server's `internal/dbv2/timestamp` (code copied from HashiCorp Boundary) | Replaced by citius-core `timestamp/v1`, written anew: BUSL-licensed code is not carried; the column was `timestamp without time zone`, which made range filters with a non-UTC argument miss rows; `Scan` ignored unknown input silently. |
 | Write hooks: `WithBeforeWrite`, `WithAfterWrite`, `WithHooksRetries` | Their purpose (in-transaction audit and outbox writes) is met by writing the same statements in the `DoTx` handler. The hooks also carried three special rules (forbidden inside a transaction, a separate retry policy, incompatible with `WithOplog`). |
 | The whole oplog: `Ticketer`, `Oplog`, `WithDomain`, `WithOperation`, `WithOplog`, `WithOplogMetadata`, `WithTicket`, `WithOplogWrapper`, `WithOplogKeyName`, `WithHasher`; `ErrTicketNotFound`, `ErrTicketAlreadyRedeemed`; citius-server's `internal/oplog`, `internal/wrapping`, `proto/server/store/oplog.proto` | **Serialization:** the per-domain ticket made each domain single-writer, while citius-server only needs operations serialized per aggregate, which version guards already give. **Audit:** production key managers audit at the API level (one record per request, including reads, crypto operations and denials, which a storage-mutation log cannot see), and protect the trail by sending it to a sink outside the database operators' reach, not by an in-database hash chain. Mode 1 places audit in an `audit_outbox` table written in the business transaction, with the sink designed separately (O5). **Integrity:** Mode 1 protects rows with a MAC per row (D2), computed by the application. **Replication and recovery:** PostgreSQL replication and PITR, not replay of row images. |
 | Read replicas: `WithReadReplicas`, `WithPrimary`, `WithLSNWait` | Mode 1 D9: read replicas are never used on the crypto path. Console reads may use one later, without routing inside the layer. |
