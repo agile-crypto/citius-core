@@ -1,6 +1,6 @@
 version: v2
-# Run from proto/, then inject the @gotags GORM tags:
-#   buf generate && protoc-go-inject-tag -input "../store/*.pb.go"
+# Use ./build_proto.sh, which runs buf generate and then injects the @gotags
+# GORM tags into the store messages.
 #
 # Only store/ and timestamp/ are generated here. api/types/common.proto is a
 # source-only copy kept for import resolution (see buf.yaml); its Go code is

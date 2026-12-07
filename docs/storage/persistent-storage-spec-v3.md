@@ -1,12 +1,15 @@
-# `internal/db` — Persistent Storage Layer Specification (v3)
+# `sqlstore/db` — Persistent Storage Layer Specification (v3)
 
-The implementation contract for the citius-server storage layer: a **thin** layer
+The implementation contract for the SQL storage layer of citius-core
+(`github.com/agile-crypto/citius-core/sqlstore/...`), used by citius-server and by
+any binary that stores in SQL: a **thin** layer
 over GORM that owns the connection, the transaction and the failure classification,
 and hands repositories the `*gorm.DB` for everything else.
 
-This document supersedes [`gorm-persistent-storage-spec.md`](./gorm-persistent-storage-spec.md)
-(v2). The storage design it serves is *Citius storage — Mode 1 (centralised server)
-v0.1* (`docs/storage/citius-storage-mode1-v0.1.html`), referred to below as **Mode 1**.
+This document supersedes `gorm-persistent-storage-spec.md` (v2, in citius-server's
+history; not carried over). The storage design it serves is *Citius storage —
+Mode 1 (centralised server) v0.1* (`citius-storage-mode1-v0.1.html`, kept outside
+this repository), referred to below as **Mode 1**.
 §8 lists what v2 specified and v3 removes, with the reason for each removal.
 
 ---
@@ -34,15 +37,17 @@ of `KeyRepository.AddVersion` (branch `benchmark/comparing-with-raw-gorm`) put t
 wrapper's cost at about 7 µs of CPU and one extra round trip per transaction. The
 cost was acceptable; the maintenance of a second CRUD API over GORM was not.
 
-**Import policy.** `internal/db` may import `citius-core/errors`, the stdlib and
+**Import policy.** `sqlstore/db` may import `citius-core/errors`, the stdlib and
 `gorm.io/gorm`, and **no database driver**. Each dialect lives in its own package,
-which is the only place its driver is named:
+which is the only place its driver is named. The SQLite dialect lives in
+citius-core; the PostgreSQL dialect lives in citius-server, so citius-core never
+links pgx:
 
 | Package | Links | Provides |
 |---|---|---|
-| `internal/db` | `gorm.io/gorm` | `Handle`, `DB`, `New(ctx, Driver, …)`, `DoTx`, `Execute`, options, breaker, logger, dialect-free error classification, `CheckRows`, the `Driver` interface |
-| `internal/db/postgres` | `gorm.io/driver/postgres` (pgx) | `Open(ctx, dsn, …)`, `NewDriver(dialector)`, SQLSTATE classification, `DEFERRABLE` |
-| `internal/db/sqlite` | `gorm.io/driver/sqlite` (`mattn/go-sqlite3`, cgo) | `Open(ctx, dsn, …)`, `NewDriver(dialector)`, result-code classification, isolation refusal, `query_only` read-only enforcement; the production configuration of §3.2 |
+| `sqlstore/db` (citius-core) | `gorm.io/gorm` | `Handle`, `DB`, `New(ctx, Driver, …)`, `DoTx`, `Execute`, options, breaker, logger, dialect-free error classification, `CheckRows`, the `Driver` interface |
+| `internal/db/postgres` (citius-server) | `gorm.io/driver/postgres` (pgx) | `Open(ctx, dsn, …)`, `NewDriver(dialector)`, SQLSTATE classification, `DEFERRABLE` |
+| `sqlstore/sqlite` (citius-core) | `gorm.io/driver/sqlite` (`mattn/go-sqlite3`, cgo) | `Open(ctx, dsn, …)`, `NewDriver(dialector)`, result-code classification, isolation refusal, `query_only` read-only enforcement; the production configuration of §3.2 |
 
 A binary links a driver only by importing its dialect package, so a build that
 never opens SQLite carries no SQLite driver, and the Vault-plugin build, which
@@ -53,15 +58,18 @@ imports a domain package (`key`, `policy`, `provider`, `service`, `app`,
 **Repositories live in a storage adapter, not in the domain.** The domain packages
 (`key`, `policy`, `provider`) define the repository interfaces and stay
 storage-free. The SQL implementations live in one adapter package,
-`internal/sqlstore`, the only package importing both a domain package and
-`internal/db`:
+`sqlstore`, the only package importing both a domain package and
+`sqlstore/db`:
 
 ```
-internal/
+citius-core/
   key/, policy/, provider/   domain: aggregates, repository interfaces, rules
-  db/                        storage core
-    postgres/, sqlite/       dialects
+  timestamp/                 time type of the store messages (§4.5)
   sqlstore/                  SQL adapter: key.Repository, policy.Repository, … on db.Handle
+    db/                      storage core
+    sqlite/                  SQLite dialect
+citius-server/
+  internal/db/postgres/      PostgreSQL dialect, on citius-core/sqlstore/db
 ```
 
 - A binary that stores in SQL imports `sqlstore` and one dialect package; the
@@ -75,7 +83,8 @@ internal/
 - It is not named `gorm`, which would collide with `gorm.io/gorm` in every file.
 
 The lint rules enforce the layout: the domain rules (`key-no-siblings` and its
-siblings) deny `internal/db`, `internal/sqlstore` and `gorm.io`;
+siblings) and `gorm-only-in-sqlstore` deny `sqlstore/...` and `gorm.io` outside
+the storage packages; `sqlstore-db-no-driver` keeps every driver out of the core;
 `sqlstore-no-dialect` denies the dialect packages and drivers in the adapter.
 
 The Vault implementations (`vault_repository.go` in each domain package) still
@@ -83,10 +92,10 @@ live in the domain, which therefore links the Vault SDK. Moving them into a
 `vaultstore` adapter on the same pattern makes the domain fully storage-free; it
 is a separate change.
 
-`mattn/go-sqlite3` is named in `internal/db/sqlite` alone, to read
+`mattn/go-sqlite3` is named in `sqlstore/sqlite` alone, to read
 `sqlite3.Error.Code`; PostgreSQL's SQLSTATE is read through the structural
 `interface{ SQLState() string }`, so no pgx type is named. A change of SQLite
-driver means revisiting `internal/db/sqlite` only.
+driver means revisiting `sqlstore/sqlite` only.
 
 ---
 
@@ -443,9 +452,9 @@ Every error leaving `Execute`, `DoTx`, `Ping` or the migration runner is an
 `*errors.Error` from **citius-core/errors**, carrying a backend-neutral code. Callers
 branch on the code with the core predicates (`errors.IsConflict`,
 `errors.IsNotFound`, …), and the gRPC status is derived from it. SQL-specific
-detail is a **reason**: a sentinel of `internal/db` (`reasons.go`) attached to the
-error and matched with `stderrors.Is`. citius-server defines no error code of its
-own. Callers never inspect driver strings.
+detail is a **reason**: a sentinel of `sqlstore/db` (`reasons.go`) attached to the
+error and matched with `stderrors.Is`. The storage layer defines no error code of
+its own. Callers never inspect driver strings.
 Translation is dialect-scoped: SQLSTATE is read only on PostgreSQL, SQLite result
 codes only on SQLite, so a PostgreSQL error can never be read as SQLite write
 contention.
@@ -612,13 +621,13 @@ Seeding of reference rows is an ordinary migration using
 | Write shaping and result shaping options: `WithVersion`/`WithVersionColumn`, `WithFieldMasks`, `WithNullPaths`, `WithOnConflict`, `WithLockForUpdate`, `WithReturnRowsAffected`, `WithSkipDefaultTransaction`, `WithWhereClause`, `WithLimit`, `WithOrder`, `WithTableName` | Each is one GORM call in a repository (`Where`, `Select`, `clause.OnConflict`, `clause.Locking`, `RowsAffected`, `Limit`, `Order`, `Table`). `CheckRows` (§5.3) keeps the one piece of shared meaning. |
 | `WithVetForWrite`, `WithSkipVetForWrite`, automatic `core.VetForWriter` invocation | With no write choke point, repositories call `VetForWrite` themselves before writing. |
 | Automatic `create_time`/`update_time` stamping by the layer, and `Handle.Now` | Statement time needs no transaction state, so a clock on the handle adds nothing. GORM's own tags stamp the columns (§4.5). |
-| `internal/dbv2/timestamp` (code copied from HashiCorp Boundary) | Replaced by citius-core `timestamp`, written anew: BUSL-licensed code is not carried; the column was `timestamp without time zone`, which made range filters with a non-UTC argument miss rows; `Scan` ignored unknown input silently. |
+| citius-server's `internal/dbv2/timestamp` (code copied from HashiCorp Boundary) | Replaced by citius-core `timestamp`, written anew: BUSL-licensed code is not carried; the column was `timestamp without time zone`, which made range filters with a non-UTC argument miss rows; `Scan` ignored unknown input silently. |
 | Write hooks: `WithBeforeWrite`, `WithAfterWrite`, `WithHooksRetries` | Their purpose (in-transaction audit and outbox writes) is met by writing the same statements in the `DoTx` handler. The hooks also carried three special rules (forbidden inside a transaction, a separate retry policy, incompatible with `WithOplog`). |
-| The whole oplog: `Ticketer`, `Oplog`, `WithDomain`, `WithOperation`, `WithOplog`, `WithOplogMetadata`, `WithTicket`, `WithOplogWrapper`, `WithOplogKeyName`, `WithHasher`; `ErrTicketNotFound`, `ErrTicketAlreadyRedeemed`; `internal/oplog`, `internal/wrapping`, `proto/server/store/oplog.proto` | **Serialization:** the per-domain ticket made each domain single-writer, while citius-server only needs operations serialized per aggregate, which version guards already give. **Audit:** production key managers audit at the API level (one record per request, including reads, crypto operations and denials, which a storage-mutation log cannot see), and protect the trail by sending it to a sink outside the database operators' reach, not by an in-database hash chain. Mode 1 places audit in an `audit_outbox` table written in the business transaction, with the sink designed separately (O5). **Integrity:** Mode 1 protects rows with a MAC per row (D2), computed by the application. **Replication and recovery:** PostgreSQL replication and PITR, not replay of row images. |
+| The whole oplog: `Ticketer`, `Oplog`, `WithDomain`, `WithOperation`, `WithOplog`, `WithOplogMetadata`, `WithTicket`, `WithOplogWrapper`, `WithOplogKeyName`, `WithHasher`; `ErrTicketNotFound`, `ErrTicketAlreadyRedeemed`; citius-server's `internal/oplog`, `internal/wrapping`, `proto/server/store/oplog.proto` | **Serialization:** the per-domain ticket made each domain single-writer, while citius-server only needs operations serialized per aggregate, which version guards already give. **Audit:** production key managers audit at the API level (one record per request, including reads, crypto operations and denials, which a storage-mutation log cannot see), and protect the trail by sending it to a sink outside the database operators' reach, not by an in-database hash chain. Mode 1 places audit in an `audit_outbox` table written in the business transaction, with the sink designed separately (O5). **Integrity:** Mode 1 protects rows with a MAC per row (D2), computed by the application. **Replication and recovery:** PostgreSQL replication and PITR, not replay of row images. |
 | Read replicas: `WithReadReplicas`, `WithPrimary`, `WithLSNWait` | Mode 1 D9: read replicas are never used on the crypto path. Console reads may use one later, without routing inside the layer. |
 | `SwapSafeDB` | Not required by Mode 1. `WithConnMaxLifetime` covers credential rotation and failover. |
 | `Escape` | Superseded by `Execute`, which is now the normal path rather than a hatch. |
-| Storage-specific error codes (`CodeStaleVersion`, `CodeSerializationFailure`, `CodeDeadlock`, `CodeForeignKeyViolated`, `CodeMultipleRecords`, `CodeFailedRollback`) and the server's own `internal/errors` in the storage packages | citius-core/errors keeps only backend-neutral codes; SQL detail is a sentinel reason on a core-coded error (§5.1, docs/error-split-plan.md). A failed rollback now carries its cause's code (gRPC status of the cause, not `Internal`). |
+| Storage-specific error codes (`CodeStaleVersion`, `CodeSerializationFailure`, `CodeDeadlock`, `CodeForeignKeyViolated`, `CodeMultipleRecords`, `CodeFailedRollback`) and citius-server's own `internal/errors` in the storage packages | citius-core/errors keeps only backend-neutral codes; SQL detail is a sentinel reason on a core-coded error (§5.1, docs/error-split-plan.md). A failed rollback now carries its cause's code (gRPC status of the cause, not `Internal`). |
 | `db.Open(ctx, dialect, dsn)`, and the two GORM drivers imported by the core | Every binary linked both drivers. Each dialect now has its own package and `Open` (§1), and the core takes a `Driver`. |
 | `PreMigrationHook`, `WithMigrationLock` as options | The migration runner owns its lock (§7). A pre-migration check is code in the migration itself. |
 | SQLite as a test-only dialect | SQLite is a production dialect (§2). |
@@ -628,9 +637,11 @@ Seeding of reference rows is an ordinary migration using
 
 ## 9. Testing
 
-- **Layer tests** run on SQLite always, and on PostgreSQL in CI (`POSTGRES=1`,
-  container from `internal/db/test/postgres.sh`). Both are required in CI.
-- **Repository tests** (`internal/sqlstore`) run against both dialects, through the real layer. There is
+- **Layer tests** run on SQLite in citius-core always, and on PostgreSQL in
+  citius-server's CI (`POSTGRES=1`, container from `internal/db/test/postgres.sh`),
+  which owns the PostgreSQL dialect. Both are required in CI.
+- **Repository tests** (`sqlstore`) run against both dialects: SQLite in citius-core,
+  PostgreSQL from citius-server, through the real layer. There is
   no mock of the layer: `*gorm.DB` is not mockable usefully, and SQLite makes a
   real database cheap.
 - **Mocks live at the repository level.** Services and orchestrators depend on
@@ -648,7 +659,7 @@ Seeding of reference rows is an ordinary migration using
 | **A — Reshape** | `Handle` with `Execute`, `DoTx`, `IsTx`, `Dialect`; removals of §8; `CheckRows` | Done |
 | **B — SQLite production config** | Settings and checks of §3.2 (shared access, no process lock), `BUSY` classification of §5.1, `WithReadOnly` via `query_only`. The schema check at `Open` comes with the migration runner (C) | Done |
 | **C — Locks and migrations** | Advisory locks (§3.3), migration runner (§7) | After B |
-| **D — Repositories** | `key`, `policy`, `provider` repositories in `internal/sqlstore`, on `Execute`, tested on both dialects. `sqlstore.KeyRepository` exists as a stub returning `CodeNotImplemented` | After A |
+| **D — Repositories** | `key`, `policy`, `provider` repositories in `sqlstore`, on `Execute`, tested on both dialects. `sqlstore.KeyRepository` exists as a stub returning `CodeNotImplemented` | After A |
 | **E — Notification on commit** | §6 | When cross-replica invalidation is needed |
 
 Acceptance conditions:
