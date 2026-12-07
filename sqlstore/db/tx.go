@@ -119,6 +119,15 @@ func (db *DB) DoTx(ctx context.Context, handler TxHandler, opt ...Option) error 
 		// unit of work back.
 		return handler(ctx, db)
 	}
+	if db.IsTx() && opts.readOnly() && !db.tx.readOnly {
+		// A savepoint cannot make part of a read-write transaction read-only:
+		// PostgreSQL has no read-only savepoint, and SQLite's query_only belongs
+		// to the connection, so the handler's writes would go through. Refused
+		// here, before the breaker and the retry loop: it is the caller's
+		// mistake, not a database failure.
+		return errors.New(ctx, op, errors.CodeInvalidArgument,
+			"a read-only nested transaction needs a read-only outer transaction")
+	}
 
 	backoff := opts.withBackoff
 	if backoff == nil {
@@ -178,7 +187,7 @@ func (db *DB) runInTx(ctx context.Context, handler TxHandler, opts options) erro
 
 	txOpts := TxOptions{
 		Isolation: opts.withTxIsolation,
-		ReadOnly:  opts.withReadOnly || opts.withTxIsolation == IsolationReadOnlyDeferrable,
+		ReadOnly:  opts.readOnly(),
 	}
 	if err := db.driver.CheckTxOptions(ctx, txOpts); err != nil {
 		return errors.Wrap(ctx, op, err)
@@ -254,14 +263,15 @@ func (db *DB) beginAttempt(ctx context.Context, op errors.Op, txOpts TxOptions, 
 
 // runHandler prepares a new transaction through the driver and runs the handler
 // on the transaction-scoped handle. A nested transaction keeps the outer
-// transaction's configuration.
+// transaction's configuration, read-only included: [DB.runInTx] has already
+// refused a read-only savepoint in a read-write transaction.
 func (db *DB) runHandler(ctx context.Context, tx *gorm.DB, op errors.Op, txOpts TxOptions, handler TxHandler) error {
 	cfg := db.tx
 	if cfg == nil {
 		if err := db.driver.AfterBegin(ctx, tx, txOpts); err != nil {
 			return wrapError(ctx, op, db.driver, err)
 		}
-		cfg = &txConfig{}
+		cfg = &txConfig{readOnly: txOpts.ReadOnly}
 	}
 	txHandle := newDB(tx, db.driver, db.opts, cfg)
 	return wrapError(ctx, op, db.driver, handler(ctx, txHandle))
@@ -308,6 +318,9 @@ func (db *DB) logRollbackFailure(ctx context.Context, err error) {
 // txConfig marks a transaction-scoped handle: its presence is what [DB.IsTx]
 // reports. Only the transaction plumbing creates one, so "am I in a
 // transaction" is a property of the value a method received, not something
-// inferred from the connection. It carries no fields today; transaction-scoped
-// state belongs here when it appears.
-type txConfig struct{}
+// inferred from the connection. Transaction-scoped state belongs here.
+type txConfig struct {
+	// readOnly reports that the outermost transaction began read-only, so a
+	// nested read-only savepoint inside it is enforced too.
+	readOnly bool
+}

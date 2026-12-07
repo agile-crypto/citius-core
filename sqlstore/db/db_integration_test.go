@@ -10,6 +10,7 @@ import (
 	stderrors "errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -100,26 +101,40 @@ func TestNew_AppliesPoolConfiguration(t *testing.T) {
 	require.Equal(t, 7, sqlDB.Stats().MaxOpenConnections)
 }
 
-// A statement issued through a db.DB built by db.New produces a slog record.
+// A statement issued through a db.DB built by db.New reaches the logger given
+// with WithLogger: logged with WithDebug, and not without it, even on a logger
+// that emits Debug.
 func TestNew_InstallsLogger(t *testing.T) {
-	ctx := context.Background()
-	buf, logger := captureLogs(t, slog.LevelDebug)
+	for _, tc := range []struct {
+		name   string
+		opts   []db.Option
+		logged bool
+	}{
+		{"WithDebug", []db.Option{db.WithDebug()}, true},
+		{"without WithDebug", nil, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := context.Background()
+			buf, logger := captureLogs(t, slog.LevelDebug)
 
-	h, err := db.New(ctx, sqlite.NewDriver(gormsqlite.Open(testDBPath(t, "logger"))), db.WithDebug(), db.WithLogger(logger))
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = h.Close() })
+			opts := append([]db.Option{db.WithLogger(logger)}, tc.opts...)
+			h, err := db.New(ctx, sqlite.NewDriver(gormsqlite.Open(testDBPath(t, "logger"))), opts...)
+			require.NoError(t, err)
+			t.Cleanup(func() { _ = h.Close() })
 
-	require.NoError(t, h.Execute(ctx, func(ctx context.Context, tx *gorm.DB) error {
-		return tx.WithContext(ctx).Exec("SELECT 1").Error // gorm-classic: no model
-	}))
+			require.NoError(t, h.Execute(ctx, func(ctx context.Context, tx *gorm.DB) error {
+				return tx.WithContext(ctx).Exec("SELECT 4242").Error // gorm-classic: no model
+			}))
 
-	found := false
-	for _, r := range decodeRecords(t, buf) {
-		if r.Msg == db.LogMsgQuery || r.Msg == db.LogMsgSlowQuery || r.Msg == db.LogMsgQueryError {
-			found = true
-		}
+			found := false
+			for _, r := range decodeRecords(t, buf) {
+				if r.Msg == db.LogMsgQuery && strings.Contains(r.SQL, "SELECT 4242") {
+					found = true
+				}
+			}
+			require.Equal(t, tc.logged, found, "statement record:\n%s", buf.String())
+		})
 	}
-	require.True(t, found, "no statement record emitted:\n%s", buf.String())
 }
 
 type openTarget struct {
@@ -683,6 +698,51 @@ func TestDoTx_WithReadOnly_RejectsWrites(t *testing.T) {
 			}))
 		})
 	}
+}
+
+// A read-only savepoint inside a read-write transaction cannot be enforced (the
+// review of PR #17 found its writes went through), so it is refused before the
+// handler runs. The refusal does not end the outer transaction.
+func TestDoTx_Nested_ReadOnlyInReadWrite_Refused(t *testing.T) {
+	ctx := context.Background()
+	h, g := setupDB(t)
+	mustCreateDefaultRoles(t, g)
+
+	outerUser, innerUser := newUser("Outer", "admin"), newUser("Inner", "admin")
+	innerCalls := 0
+	require.NoError(t, h.DoTx(ctx, func(ctx context.Context, tx db.Handle) error {
+		if err := create(ctx, tx, outerUser); err != nil {
+			return err
+		}
+		err := tx.DoTx(ctx, func(ctx context.Context, inner db.Handle) error {
+			innerCalls++
+			return create(ctx, inner, innerUser)
+		}, db.WithNestedTransaction(), db.WithReadOnly())
+		require.True(t, errors.IsInvalidArgument(err), "got %v", err)
+		return nil // the outer transaction carries on
+	}))
+
+	require.Zero(t, innerCalls, "the handler must not run")
+	require.True(t, userExists(t, g, outerUser.PublicId))
+	requireUserRowGone(t, g, innerUser.PublicId)
+}
+
+// Inside a read-only transaction, a read-only savepoint is allowed and stays
+// read-only: the outer transaction's enforcement covers it.
+func TestDoTx_Nested_ReadOnlyInReadOnly_RejectsWrites(t *testing.T) {
+	ctx := context.Background()
+	h, g := setupDB(t)
+	mustCreateDefaultRoles(t, g)
+	before := countUserRows(t, g)
+
+	err := h.DoTx(ctx, func(ctx context.Context, tx db.Handle) error {
+		return tx.DoTx(ctx, func(ctx context.Context, inner db.Handle) error {
+			return create(ctx, inner, newUser("Eve", "admin"))
+		}, db.WithNestedTransaction(), db.WithReadOnly(), db.WithRetryLimit(0))
+	}, db.WithReadOnly(), db.WithRetryLimit(0))
+
+	require.True(t, errors.IsInvalidArgument(err), "got %v", err)
+	require.Equal(t, before, countUserRows(t, g), "no write may reach the database")
 }
 
 // SQLite refuses isolation levels it does not provide, before opening anything.

@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
 	gormlogger "gorm.io/gorm/logger"
 )
 
@@ -72,12 +73,10 @@ func TestNewGORMLogger_Defaults(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, gormlogger.Warn, gl.level)
 	require.Equal(t, DefaultSlowQueryThreshold, gl.slowThreshold)
-	require.False(t, gl.debug)
 
 	debug, ok := newGORMLogger(slog.Default(), DefaultSlowQueryThreshold, true).(*gormLogger)
 	require.True(t, ok)
 	require.Equal(t, gormlogger.Info, debug.level)
-	require.True(t, debug.debug)
 }
 
 // 9.2 — LogMode returns a copy and leaves the receiver's level unchanged. GORM
@@ -128,10 +127,11 @@ func TestGORMLogger_Trace_Error_LogsError(t *testing.T) {
 	require.Equal(t, "boom", rec.Error)
 }
 
-// 9.5 — a fast successful statement emits exactly one Debug record.
+// 9.5 — with WithDebug, a fast successful statement emits exactly one Debug
+// record. Without it, see 9.10.
 func TestGORMLogger_Trace_Normal_LogsDebug(t *testing.T) {
 	buf, logger := captureLogs(t, slog.LevelDebug)
-	l := newGORMLogger(logger, time.Hour, false)
+	l := newGORMLogger(logger, time.Hour, true)
 
 	l.Trace(context.Background(), time.Now(), traceFn("SELECT 1", 1), nil)
 
@@ -178,7 +178,7 @@ func TestGORMLogger_Trace_PropagatesContextAttrs(t *testing.T) {
 		Handler: slog.NewJSONHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug}),
 	})
 
-	l := newGORMLogger(logger, time.Hour, false)
+	l := newGORMLogger(logger, time.Hour, true) // a successful statement is logged only with WithDebug
 	ctx := context.WithValue(context.Background(), requestIDKey{}, "req_42")
 
 	l.Trace(ctx, time.Now(), traceFn("SELECT 1", 1), nil)
@@ -248,19 +248,65 @@ func TestGORMLogger_InfoWarnError_Emit(t *testing.T) {
 	require.Equal(t, "replicas: 3", requireOneRecord(t, buf).Msg)
 }
 
-// 9.10 — with WithDebug the statement text is present in the output; without it
-// a normal statement is not emitted above Debug level.
-func TestGORMLogger_Debug_LogsStatementText(t *testing.T) {
-	buf, logger := captureLogs(t, slog.LevelDebug)
-	newGORMLogger(logger, time.Hour, true).
-		Trace(context.Background(), time.Now(), traceFn("SELECT count(*) FROM users", 1), nil)
+// 9.10 — a successful statement's text (with its bound values) is logged only
+// when WithDebug is set AND the logger emits Debug. A logger set to Debug for
+// other reasons must not start logging statements.
+func TestGORMLogger_Debug_GatesStatementText(t *testing.T) {
+	tests := []struct {
+		name   string
+		debug  bool
+		level  slog.Level
+		logged bool
+	}{
+		{"WithDebug, Debug logger", true, slog.LevelDebug, true},
+		{"WithDebug, Info logger", true, slog.LevelInfo, false},
+		{"no WithDebug, Debug logger", false, slog.LevelDebug, false},
+		{"no WithDebug, Info logger", false, slog.LevelInfo, false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			buf, logger := captureLogs(t, tc.level)
+			newGORMLogger(logger, time.Hour, tc.debug).
+				Trace(context.Background(), time.Now(), traceFn("SELECT count(*) FROM users", 1), nil)
 
-	rec := requireOneRecord(t, buf)
-	require.Equal(t, "SELECT count(*) FROM users", rec.SQL)
+			if !tc.logged {
+				require.Empty(t, decodeRecords(t, buf))
+				return
+			}
+			rec := requireOneRecord(t, buf)
+			require.Equal(t, "DEBUG", rec.Level)
+			require.Equal(t, "SELECT count(*) FROM users", rec.SQL)
+		})
+	}
+}
 
-	// Above Debug level, the same statement produces nothing at all.
-	quiet, logger := captureLogs(t, slog.LevelInfo)
-	newGORMLogger(logger, time.Hour, false).
-		Trace(context.Background(), time.Now(), traceFn("SELECT count(*) FROM users", 1), nil)
-	require.Empty(t, decodeRecords(t, quiet))
+// 9.11 — without WithDebug, the records an operator needs are still emitted
+// with their statement: a failure, and a slow statement. A record-not-found is
+// a successful lookup, so it is not.
+func TestGORMLogger_NoDebug_KeepsErrorAndSlow(t *testing.T) {
+	tests := []struct {
+		name  string
+		begin time.Time
+		err   error
+		msg   string // "" means no record
+	}{
+		{"error", time.Now(), &vetError{msg: "boom"}, LogMsgQueryError},
+		{"slow", time.Now().Add(-time.Second), nil, LogMsgSlowQuery},
+		{"record not found", time.Now(), gorm.ErrRecordNotFound, ""},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			buf, logger := captureLogs(t, slog.LevelDebug)
+			newGORMLogger(logger, time.Millisecond, false).
+				Trace(context.Background(), tc.begin, traceFn("SELECT * FROM users WHERE id = ?", 0), tc.err)
+
+			if tc.msg == "" {
+				require.Empty(t, decodeRecords(t, buf))
+				return
+			}
+			rec := requireOneRecord(t, buf)
+			require.Equal(t, tc.msg, rec.Msg)
+			require.Equal(t, "SELECT * FROM users WHERE id = ?", rec.SQL)
+		})
+	}
 }

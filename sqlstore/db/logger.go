@@ -41,7 +41,7 @@ const (
 	logAttrThreshold = "slow_threshold_ms"
 )
 
-// newGORMLogger returns a GORM logger that routes every event to the given slog logger,,
+// newGORMLogger returns a GORM logger that routes every event to the given slog logger,
 // bridging GORM's own logging interface into the server's structured logging.
 //
 // Statements are classified by outcome rather than logged uniformly, because the
@@ -51,7 +51,7 @@ const (
 //
 //	err != nil              → l.logger.ErrorContext (LogMsgQueryError)
 //	elapsed > slowThreshold → l.logger.WarnContext  (LogMsgSlowQuery)
-//	otherwise               → l.logger.DebugContext (LogMsgQuery)
+//	otherwise               → l.logger.DebugContext (LogMsgQuery), only at GORM level Info
 //
 // The order is a precedence, not a sequence: a statement that is both slow and
 // failing produces exactly one record, the error one, because the failure is the
@@ -60,14 +60,18 @@ const (
 // Passing ctx through to slog is what lets request-scoped attributes reach the
 // statement log lines.
 //
-// debug raises the base level so that statement text is emitted for every query,
-// as requested by [WithDebug].
+// The last case is what [WithDebug] turns on. It raises the GORM level from Warn
+// to Info, and only at Info is a successful statement logged, as GORM's own
+// logger does. The record stays at slog Debug, so it also needs a logger that
+// emits Debug: the statement text carries bound values, and a logger set to
+// Debug for other reasons must not start logging them. A session GORM derives at
+// Info (tx.Debug()) logs its statements the same way.
 func newGORMLogger(logger *slog.Logger, slowThreshold time.Duration, debug bool) gormlogger.Interface {
 	level := gormlogger.Warn
 	if debug {
 		level = gormlogger.Info
 	}
-	return &gormLogger{logger: logger, slowThreshold: slowThreshold, level: level, debug: debug}
+	return &gormLogger{logger: logger, slowThreshold: slowThreshold, level: level}
 }
 
 // gormLogger implements gormlogger.Interface on top of log/l.logger.
@@ -76,11 +80,9 @@ type gormLogger struct {
 	// slowThreshold is the duration above which a statement is logged at Warn.
 	slowThreshold time.Duration
 
-	// level is the GORM log level this instance reports for.
+	// level is the GORM log level this instance reports for: Info with
+	// [WithDebug], when successful statements are logged too; Warn otherwise.
 	level gormlogger.LogLevel
-
-	// debug mirrors [WithDebug]: statement text is logged for every query.
-	debug bool
 }
 
 var _ gormlogger.Interface = (*gormLogger)(nil)
@@ -163,7 +165,7 @@ func (l *gormLogger) Trace(ctx context.Context, begin time.Time, fc func() (sql 
 	switch {
 	// A record-not-found is an expected outcome of "does this exist?", not a
 	// failure: logging every one at Error would drown the records that matter.
-	// It still reaches the Debug branch below, so nothing is lost.
+	// It is treated as a successful statement: logged only with WithDebug.
 	case err != nil && !stderrors.Is(err, gorm.ErrRecordNotFound):
 		l.logger.ErrorContext(ctx, LogMsgQueryError, append(attrs, logAttrError, err.Error())...)
 
@@ -171,7 +173,7 @@ func (l *gormLogger) Trace(ctx context.Context, begin time.Time, fc func() (sql 
 		l.logger.WarnContext(ctx, LogMsgSlowQuery,
 			append(attrs, logAttrThreshold, l.slowThreshold.Milliseconds())...)
 
-	default:
+	case l.level >= gormlogger.Info:
 		if err != nil {
 			attrs = append(attrs, logAttrError, err.Error())
 		}

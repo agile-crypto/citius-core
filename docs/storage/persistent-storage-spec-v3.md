@@ -248,7 +248,10 @@ What the bridge provides over GORM's default logger:
 - operational levels: errors at Error except "record not found" (a normal
   outcome), slow statements at Warn above `WithSlowQueryThreshold` (default
   200 ms), every statement only under `WithDebug`, so production logs carry no
-  SQL text by default.
+  SQL text by default. A successful statement's record is at Debug and needs
+  both `WithDebug` and a logger that emits Debug: a logger set to Debug for
+  other reasons does not start logging statements, whose text carries bound
+  values.
 
 ### 3.5 Options
 
@@ -349,6 +352,12 @@ SQLite provides serializable behaviour only: `IsolationDefault` and
 `WithReadOnly` is enforced on both dialects. PostgreSQL enforces it itself; on
 SQLite the layer opens the transaction with `query_only` set, since the driver
 accepts a read-only transaction and then executes writes in it.
+
+A read-only savepoint (`WithNestedTransaction()` with `WithReadOnly()`) is
+accepted only inside a read-only transaction, which already enforces it. Inside a
+read-write transaction it is refused with `CodeInvalidArgument` before the
+handler runs: PostgreSQL has no read-only savepoint, and SQLite's `query_only`
+belongs to the connection, so its writes would go through.
 
 ### 4.4 Row timestamps
 

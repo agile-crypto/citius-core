@@ -162,8 +162,10 @@ func WithSlowQueryThreshold(d time.Duration) Option {
 // WithDebug enables verbose per-statement logging.
 //
 // For local development and targeted incident debugging. Never a production
-// default: it logs statement text for every query. Has effect only in [Open] /
-// [New].
+// default: it logs statement text, with bound values, for every query. The
+// records are at slog Debug, so they appear only on a logger that emits Debug;
+// without WithDebug such a logger still gets no successful statement. Has
+// effect only in [Open] / [New].
 func WithDebug() Option {
 	return func(o *options) { o.withDebug = true }
 }
@@ -220,8 +222,18 @@ func WithTxIsolation(level IsolationLevel) Option {
 	return func(o *options) { o.withTxIsolation = level }
 }
 
+// readOnly reports whether the transaction these options begin is read-only:
+// [WithReadOnly], or the read-only isolation level.
+func (o options) readOnly() bool {
+	return o.withReadOnly || o.withTxIsolation == IsolationReadOnlyDeferrable
+}
+
 // WithReadOnly marks the transaction read-only, so an accidental write fails.
 // Enforced on both dialects (spec §4.3).
+//
+// With [WithNestedTransaction], the outer transaction must itself be read-only:
+// a savepoint cannot make part of a read-write transaction read-only, so that
+// combination is refused with CodeInvalidArgument before the savepoint opens.
 func WithReadOnly() Option {
 	return func(o *options) { o.withReadOnly = true }
 }
@@ -237,6 +249,7 @@ func WithReadOnly() Option {
 // With it, a SAVEPOINT is established before the handler and rolled back to on
 // failure, leaving the outer transaction alive; the inner attempt may be retried
 // under [WithRetryLimit]. Outside any transaction the option has no effect.
+// A read-only savepoint ([WithReadOnly]) needs a read-only outer transaction.
 func WithNestedTransaction() Option {
 	return func(o *options) { o.withNestedTransaction = true }
 }

@@ -473,6 +473,7 @@ func (s *stubBackoff) Next(attempt int) time.Duration {
 type logRecord struct {
 	Level string `json:"level"`
 	Msg   string `json:"msg"`
+	SQL   string `json:"sql"`
 	Error string `json:"error"`
 }
 
