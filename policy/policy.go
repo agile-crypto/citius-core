@@ -74,15 +74,16 @@ func (p *Policy) HasValidVersion() bool {
 	return p.stored.GetVersion() == "" || p.Version() > 0
 }
 
-// CreateTime returns when the policy was created, or nil if not recorded.
+// CreateTime returns a copy of when the policy was created, or nil if not
+// recorded. A copy, so that a caller changing it does not change the policy.
 func (p *Policy) CreateTime() *timestamp.Timestamp {
-	return p.stored.GetCreateTime()
+	return proto.CloneOf(p.stored.GetCreateTime())
 }
 
-// UpdateTime returns when the policy was last written, or nil if not
+// UpdateTime returns a copy of when the policy was last written, or nil if not
 // recorded.
 func (p *Policy) UpdateTime() *timestamp.Timestamp {
-	return p.stored.GetUpdateTime()
+	return proto.CloneOf(p.stored.GetUpdateTime())
 }
 
 // Callers should use Clone() before mutating.

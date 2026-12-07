@@ -33,6 +33,8 @@ func TestReadKey_reportsEverythingKnownAboutTheKey(t *testing.T) {
 
 	require.True(t, proto.Equal(created.GetTimestamp(), got.GetCreatedTime()))
 	require.True(t, proto.Equal(created.GetTimestamp(), got.GetUpdatedTime()))
+	require.NotSame(t, md.CreatedTime.GetTimestamp(), got.GetCreatedTime(), "the stored key's time is copied, never shared")
+	require.NotSame(t, md.UpdatedTime.GetTimestamp(), got.GetUpdatedTime(), "the stored key's time is copied, never shared")
 	require.Equal(t, f.template.TemplateID(), got.GetTemplateInfo().GetTemplateId())
 	require.NotSame(t, f.template.Proto(), got.GetTemplateInfo(), "the catalogue's message is copied, never shared")
 	require.True(t, proto.Equal(f.backends[migrateSourceInstance].ImplementationProperties(), got.GetImplementationProperties()))

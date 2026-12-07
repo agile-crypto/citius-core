@@ -78,8 +78,8 @@ func (m *Metadata) ToProto(ctx context.Context) (*messages.KeyMetadata, error) {
 		TemplateId:               m.TemplateID,
 		ScopeSpec:                nil, // set below if m.ScopeSpec is not nil
 		Provider:                 m.Provider,
-		CreatedTime:              m.CreatedTime.GetTimestamp(),
-		UpdatedTime:              m.UpdatedTime.GetTimestamp(),
+		CreatedTime:              proto.CloneOf(m.CreatedTime.GetTimestamp()), // a copy: the stored key's own message must not reach a response
+		UpdatedTime:              proto.CloneOf(m.UpdatedTime.GetTimestamp()),
 		Policy:                   m.Policy,
 		ProviderMetadata:         m.ProviderMetadata,
 		TemplateInfo:             nil, // set below if m.TemplateInfo is not nil
