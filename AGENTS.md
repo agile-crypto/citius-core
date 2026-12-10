@@ -44,15 +44,15 @@ People and agents working here use these skills, kept in `.agents/skills/`. The 
 installs and updates them from the project's catalog by pull request; change them there, not in this repo.
 
 - `add-algorithm`: Steps to add a cryptographic algorithm to Citius behind a template, with provider support, properties, tests and docs. Use when a card asks for a new algorithm or parameter set.
-- `agilecrypto-contracts`: Use before planning, changing or reviewing a Citius interface across repositories: public/provider/storage protobuf compatibility, generated bindings, SDK and C ABI consumers, gRPC errors, conformance
-- `citius-boundary-pattern`: Use before planning, changing or reviewing Citius Go architecture: Boundary-inspired repositories, domain wrappers, functional options, errors, factories and thin handlers. Distinguish implemented pat
-- `citius-core-conventions`: Use before changing, reviewing or planning citius-core, the shared Go domain core for cryptographic governance and key custody, for its DDD boundaries, provider and storage ports, proto mappings, fail
-- `citius-core-domain-model`: Use when planning, designing or reviewing Citius features that mention Scope, Primitive, Template, Policy, Key, KeyVersion, Provider, properties, custody or transfer. Gives the current ubiquitous lang
-- `citius-go-conventions`: Use before changing or reviewing handwritten Go across citius-core, citius-server, citius-go-sdk and ossl-go: context, errors, slog, naming, tests, concurrency, generics, formatting and module boundar
-- `citius-proto-sync`: Synchronize Citius protobuf contracts, generated Go/Python binding releases and consumers after a public API, provider or storage proto change. Use to review generation, publishing order, import paths
-- `code-graph`: Use before grepping or reading many files in a repo: build or refresh the repo's graphify knowledge graph and ask it where something is defined, who calls it, what a change affects and how a flow runs
-- `factory-knowledge`: Use at the start of every card and whenever you are unsure what a project wants: where the project's design goals, each repo's facts and rules, the card's own history and your notes live, which one wi
-- `intent-api-design`: Review Citius RPC, message, domain and SDK changes against the intent-based API: scopes, typed parameters, templates, properties, policy and metadata. Use before planning or reviewing public cryptogra
+- `agilecrypto-contracts`: Use before planning, changing or reviewing a Citius interface that crosses repositories: public, provider or storage protobufs, generated bindings, SDK and C consumers, gRPC error mapping and golden rules R1–R6.
+- `citius-boundary-pattern`: Use before planning, changing or reviewing Citius Go architecture: Boundary-inspired repositories, domain wrappers, functional options, errors, factories and thin handlers. Distinguish implemented patterns, documented differences and unexplained deviations.
+- `citius-core-conventions`: Use before changing, reviewing or planning citius-core, the shared Go domain core for cryptographic governance and key custody, for its DDD boundaries, provider and storage ports, proto mappings, fail-closed rules, security, tests and the exact CI checks on main.
+- `citius-core-domain-model`: Use when planning, designing or reviewing Citius features that mention Scope, Primitive, Template, Policy, Key, KeyVersion, Provider, properties, custody or transfer. Gives the core's terms, aggregate ownership and invariants with source evidence.
+- `citius-go-conventions`: Use before changing or reviewing handwritten Go across citius-core, citius-server, citius-go-sdk and ossl-go: context, errors, slog, naming, tests, concurrency, generics, formatting and module boundaries. Says where each rule is enforced and which low-level exceptions are deliberate.
+- `citius-proto-sync`: Synchronize Citius protobuf contracts, generated Go/Python binding releases and consumers after a public API, provider or storage proto change. Use to review generation, publishing order, import paths, compatibility and source/output drift.
+- `code-graph`: Use before grepping or reading many files in a repo: build or refresh the repo's graphify knowledge graph and ask it where something is defined, who calls it, what a change affects and how a flow runs; then read only what it points to.
+- `factory-knowledge`: Use at the start of every card and whenever you are unsure what a project wants: where the project's design goals, each repo's facts and rules, the card's own history and your notes live, which one wins, and how to change what agents know (by pull request, never by memory).
+- `intent-api-design`: Review Citius RPC, message, domain and SDK changes against the intent-based API: scopes, typed parameters, templates, properties, policy and metadata. Use before planning or reviewing public cryptographic contracts and their consumers.
 
 ## Rules
 
@@ -62,7 +62,7 @@ Hard rules for this repo. Each skill's `references/` folder holds the evidence a
 
 Source evidence and current exceptions: `.agents/skills/citius-core-conventions/references/rules.md` and `.agents/skills/citius-core-conventions/references/findings.md`.
 Lint/test labels describe configured checks or regression coverage, not a clean current baseline.
-Snapshot: citius-core main `ad97a58`. CI there runs build, vet, race tests and golangci-lint; there are no hooks or diff checks.
+Core's only gate is `citius-core/.github/workflows/ci.yml`; core has no hooks or diff checks.
 
 | ID | Rule | Enforced |
 |---|---|---|
@@ -115,20 +115,20 @@ Evidence and exceptions: `.agents/skills/citius-boundary-pattern/references/patt
 
 | ID | Rule | Enforced |
 |---|---|---|
-| R1.1–R1.3 | Core never imports server/Vault/OpenSSL/Zitadel adapters; preserve vocabulary/error leaves and sibling isolation. | lint (core depguard) |
+| R1.1–R1.3 | Core never imports server/Vault/OpenSSL/Zitadel adapters; preserve vocabulary/error leaves and sibling isolation. | lint (core depguard: leaves, siblings); adapters: review |
 | R1.4 | Put cross-context use cases in core `service/`; composition in server wiring. | review |
-| R1.5 | Handlers use narrow per-request factories, not storage/providers; never cache returned request objects. | lint (server depguard); caching: review |
+| R1.5 | Handlers use narrow per-request factories, not storage/providers; never cache returned request objects. | review |
 | R1.8 | Depend on the narrowest port. Read-only repositories can still expose key material. | review |
 | R1.9 | New remotable ports use ctx, errors, explicit semantics and pagination, not functional options; raw key write repositories stay local. | review |
 | R6.2 | Resolve functional-option defaults in their owning domain; pass ctx first in request APIs. | review |
 | R1.6/R5.1 | Core owns proto/domain mappings; key-management responses contain metadata/public halves, and returned catalogue messages are cloned. | review |
-| R2.1–R2.4 | Core/server services use domain errors with op and one gRPC mapper; entity validators may return ordinary errors for wrapping. | lint (partial); review |
+| R2.1–R2.4 | Core/server services use domain errors with op and one gRPC mapper; entity validators may return ordinary errors for wrapping. | lint (forbidigo `fmt.Errorf`, partial); review |
 | R2.5–R2.6 | A1 exposes only outer domain message; A2 logs direct unexpected errors and returns Internal `internal error`. Never expose inner causes. | review |
 | R3.1–R3.4 | Authorize before protected access; reject unsupported fields; service re-validates; required dependencies and auth callbacks are nonnil. | review |
 | BP-1 | Prove aggregate atomicity, shared locks, concurrent safety and compensation; local locking is not crash/remote transaction safety. | test; review |
 | BP-2 | Prove actual wrapping before claiming encrypted persistence. Tag comments and ciphertext fields alone provide no encryption. | review |
 | BP-3 | Deferred event/scheduler/oplog/Vault-plugin designs are not implemented capabilities; gate them before exposure. | review |
-| R2.8/R4.1–R4.6 | Do not ship panic stubs; use scenario table tests, exact errors, negative controls, real wiring and independent crypto vectors. | lint (core/server panic); test; review |
+| R2.8/R4.1–R4.6 | Do not ship panic stubs; use scenario table tests, exact errors, negative controls, real wiring and independent crypto vectors. | lint (os.Exit/log.Fatal, deep-exit; bare panic: review); test; review |
 | R1.10/R6.6 | Keep generation ownership: commit canonical generated repos/core store, not incidental build output or graphify; explicit staging, no bypass/amend, push only when asked. | hook (core/server); review |
 
 More rules: `.agents/skills/add-algorithm/RULES.md`, `.agents/skills/agilecrypto-contracts/RULES.md`, `.agents/skills/citius-core-domain-model/RULES.md`, `.agents/skills/citius-go-conventions/RULES.md`.

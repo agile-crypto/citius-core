@@ -11,11 +11,10 @@ description: "Use before changing, reviewing or planning citius-core, the shared
 It owns vocabulary, key/policy/provider/template/crypto bounded contexts, the orchestrators in `service/key` and `service/crypto`, errors and storage schemas.
 It also ships a key/value storage port with an in-memory store, storage-backed repositories, a default software provider and a fake loopback provider for tests.
 It is not a server, transport, Vault plugin or database adapter.
-Evidence: `citius-core/go.mod:1`; `citius-core/service/doc.go:8`; `citius-core/storage/storage.go:1`; `citius-core/provider/software/provider.go:1`; `citius-core/provider/loopback/provider.go:2`.
+Evidence: `citius-core/go.mod`; `citius-core/service/doc.go`; `citius-core/storage/storage.go`; `citius-core/provider/software/provider.go`; `citius-core/provider/loopback/provider.go`.
 
-Snapshot: GitHub main `ad97a58`.
-Main has no Makefile, git hooks, diff-check script or buf step; CI is four commands (see below).
-Read the current source and config again before editing; the recorded SHA is not a certificate of remote CI success.
+Core has no Makefile, git hooks, diff-check script or buf step; its only gate is `citius-core/.github/workflows/ci.yml`.
+Read the current source and config again before editing; this skill is not a certificate of remote CI success.
 Use `citius-core-domain-model` when planning vocabulary, aggregate ownership, scope or custody semantics.
 
 ## Layout and dependency direction
@@ -78,18 +77,18 @@ The compact installable rules are [RULES.md](./RULES.md); all rules and their ex
 
 ## Before you commit
 
-Run from a clone in a folder named `citius-core` (the depguard globs contain that name), with Go 1.26.0 and a C compiler for `-race`.
-These are exactly the CI steps on main, in order.
+Run from a clone in a folder named `citius-core` (the depguard globs contain that name), with the Go version in `citius-core/go.mod` and a C compiler for `-race`.
+The first four rows mirror the CI steps; the workflow file is the authority if they differ.
 
 | Command | What it checks |
 |---|---|
 | `go build ./...` | Every package compiles |
 | `go vet ./...` | Standard vet analysis |
 | `go test ./... -race -count=1` | All tests with the race detector; needs cgo |
-| `golangci-lint run ./...` | CI pins v2.11.4 with `.golangci.yml`; no fix |
+| `golangci-lint run ./...` | Use the version pinned in the CI workflow, with `citius-core/.golangci.yml`; no fix |
 | `go test ./policy/... -count=1` | Focused tests first; replace policy with the owning package |
 
-Evidence: `citius-core/.github/workflows/ci.yml:23`; `citius-core/.github/workflows/ci.yml:26`; `citius-core/.github/workflows/ci.yml:29`; `citius-core/.github/workflows/ci.yml:35`.
+Evidence: `citius-core/.github/workflows/ci.yml` (`jobs.ci.steps["Build"]`, `jobs.ci.steps["Vet"]`, `jobs.ci.steps["Test"]`, `steps["golangci-lint"].with.version`).
 There is no `make ci`, `make lint-diff`, hook or diff script on main; GOLDEN_RULES §7 describes a gate main does not have.
 `cd proto && buf lint` is not in CI and fails on main (PACKAGE_DIRECTORY_MATCH). Do not claim it passes.
 Regenerate store Go with `cd proto && buf generate --path store`; plain `buf generate` would also emit API Go.
@@ -100,11 +99,11 @@ Regenerate store Go with `cd proto && buf generate --path store`; plain `buf gen
 ## Reference files
 
 - [Architecture](./references/architecture.md): actual layers/imports and Boundary-pattern mapping.
-- [Rule catalogue](./references/rules.md): every hard/review rule with path:line evidence.
+- [Rule catalogue](./references/rules.md): every hard/review rule with path and symbol evidence.
 - [Contracts](./references/contracts.md): public Go surfaces, proto identity, errors and generated code.
-- [Checks](./references/checks.md): CI steps, all 15 linters, seven depguard and four forbidigo rules, exclusions and buf.
+- [Checks](./references/checks.md): CI steps, every enabled linter, depguard and forbidigo rule, exclusions and buf.
 - [Security](./references/security.md): fail-closed behavior, key material, custody, lineage, logging and audit limits.
 - [Findings](./references/findings.md): verified violations, design disagreements and gaps; do not fix them as part of unrelated work.
-- [Verification](./references/verification.md): build, vet, 1132 passing tests and clean lint; failing buf lint; race not run.
+- [Verification](./references/verification.md): what was checked on main, the failing buf lint, and what could not run here (race, CI result).
 
-Reference paths are workspace-relative. After source changes, recheck evidence and dependency direction instead of trusting this snapshot.
+Reference paths are workspace-relative. After source changes, recheck evidence and dependency direction instead of trusting this skill.

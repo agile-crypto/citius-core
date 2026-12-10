@@ -1,7 +1,7 @@
 # citius-core rules
 Source evidence and current exceptions: `.agents/skills/citius-core-conventions/references/rules.md` and `.agents/skills/citius-core-conventions/references/findings.md`.
 Lint/test labels describe configured checks or regression coverage, not a clean current baseline.
-Snapshot: citius-core main `ad97a58`. CI there runs build, vet, race tests and golangci-lint; there are no hooks or diff checks.
+Core's only gate is `citius-core/.github/workflows/ci.yml`; core has no hooks or diff checks.
 
 | ID | Rule | Enforced |
 |---|---|---|
