@@ -147,6 +147,9 @@ type driver struct {
 	dialector gorm.Dialector
 }
 
+// driver must implement db.Driver; checked at compile time.
+var _ db.Driver = driver{}
+
 // Name is the dialect name the SQLite driver reports through Dialect.
 const Name = "sqlite"
 

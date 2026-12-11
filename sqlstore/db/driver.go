@@ -16,7 +16,7 @@ type TxOptions struct {
 	ReadOnly bool
 }
 
-// Driver is what a dialect package (sqlstore/sqlite, citius-server's postgres)
+// Driver is what a dialect package (sqlstore/sqlite, sqlstore/postgres)
 // supplies to [New]: the GORM dialector and everything this package must not
 // know about a dialect.
 //

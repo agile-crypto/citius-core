@@ -39,19 +39,22 @@ cost was acceptable; the maintenance of a second CRUD API over GORM was not.
 
 **Import policy.** `sqlstore/db` may import `citius-core/errors`, the stdlib and
 `gorm.io/gorm`, and **no database driver**. Each dialect lives in its own package,
-which is the only place its driver is named. The SQLite dialect lives in
-citius-core; the PostgreSQL dialect lives in citius-server, so citius-core never
-links pgx:
+which is the only place its driver is named. Both dialects live in citius-core,
+so every SQL driver is tested where the layer is (§9):
 
 | Package | Links | Provides |
 |---|---|---|
 | `sqlstore/db` (citius-core) | `gorm.io/gorm` | `Handle`, `DB`, `New(ctx, Driver, …)`, `DoTx`, `Execute`, options, breaker, logger, dialect-free error classification, `CheckRows`, the `Driver` interface |
-| `internal/db/postgres` (citius-server) | `gorm.io/driver/postgres` (pgx) | `Open(ctx, dsn, …)`, `NewDriver(dialector)`, SQLSTATE classification, `DEFERRABLE` |
+| `sqlstore/postgres` (citius-core) | `gorm.io/driver/postgres` (pgx) | `Open(ctx, dsn, …)`, `NewDriver(dialector)`, SQLSTATE classification, `DEFERRABLE` |
 | `sqlstore/sqlite` (citius-core) | `gorm.io/driver/sqlite` (`mattn/go-sqlite3`, cgo) | `Open(ctx, dsn, …)`, `NewDriver(dialector)`, result-code classification, isolation refusal, `query_only` read-only enforcement; the production configuration of §3.2 |
 
 A binary links a driver only by importing its dialect package, so a build that
-never opens SQLite carries no SQLite driver, and the Vault-plugin build, which
-stores through `logical.Storage`, carries neither. None of these packages
+never opens SQLite carries no SQLite driver, one that never opens PostgreSQL
+carries no pgx, and the Vault-plugin build, which stores through
+`logical.Storage`, carries neither. citius-core's `go.mod` requires both drivers,
+so every consumer sees them in version selection and dependency scans; nothing is
+linked unless a binary imports the dialect package. Each dialect package asserts
+`var _ db.Driver = driver{}`, so a change to `Driver` breaks its build. None of these packages
 imports a domain package (`key`, `policy`, `provider`, `service`, `app`,
 `template`, `storage`).
 
@@ -68,8 +71,7 @@ citius-core/
   sqlstore/                  SQL adapter: key.Repository, policy.Repository, … on db.Handle
     db/                      storage core
     sqlite/                  SQLite dialect
-citius-server/
-  internal/db/postgres/      PostgreSQL dialect, on citius-core/sqlstore/db
+    postgres/                PostgreSQL dialect
 ```
 
 - A binary that stores in SQL imports `sqlstore` and one dialect package; the
@@ -646,11 +648,11 @@ Seeding of reference rows is an ordinary migration using
 
 ## 9. Testing
 
-- **Layer tests** run on SQLite in citius-core always, and on PostgreSQL in
-  citius-server's CI (`POSTGRES=1`, container from `internal/db/test/postgres.sh`),
-  which owns the PostgreSQL dialect. Both are required in CI.
-- **Repository tests** (`sqlstore`) run against both dialects: SQLite in citius-core,
-  PostgreSQL from citius-server, through the real layer. There is
+- **Layer tests** run in citius-core on both dialects: SQLite always, PostgreSQL
+  with `POSTGRES=1` (a service container in CI, `sqlstore/postgres/postgres.sh`
+  locally, `make test-postgres`). Both are required in CI.
+- **Repository tests** (`sqlstore`) run against both dialects in citius-core,
+  through the real layer. There is
   no mock of the layer: `*gorm.DB` is not mockable usefully, and SQLite makes a
   real database cheap.
 - **Mocks live at the repository level.** Services and orchestrators depend on

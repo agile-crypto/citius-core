@@ -3,13 +3,13 @@ package db_test
 // Test helpers for the integration tests of package db.
 //
 // These tests live in package db_test so they can open SQLite through
-// sqlstore/sqlite, which imports package db. The PostgreSQL dialect lives in
-// citius-server, which runs its own integration tests against this package.
+// sqlstore/sqlite, which imports package db. The PostgreSQL-only behaviour of
+// the layer is tested in sqlstore/postgres.
 //
 // # Arrange with raw GORM, act through the layer
 //
 // The helpers deliberately split in two. Arrangement (mustCreateUser,
-// mustCreateRole) and raw assertions (requireUserRow, requireUserRowGone) go
+// mustCreateRole) and raw assertions (requireUserRowGone) go
 // straight to GORM through [db.DB.Underlying]; only the act step goes through
 // [db.Handle]. Seeding rows through the path a test exercises would make a
 // failure ambiguous.
@@ -284,20 +284,6 @@ func mustCreateSampleUsersWithRoles(t *testing.T, g *gorm.DB) ([]*User, []*Role)
 // ---------------------------------------------------------------------------
 // Assertion helpers
 // ---------------------------------------------------------------------------
-
-// requireUserRow asserts with raw GORM that the row exists, and returns it.
-//
-// Use it to verify the effect of a write without routing the check back through
-// the layer under test — a write that silently did nothing and a read that
-// silently found nothing would otherwise cancel out.
-func requireUserRow(t *testing.T, g *gorm.DB, id string) *User {
-	t.Helper()
-
-	var u User
-	require.NoError(t, g.Where("public_id = ?", id).First(&u).Error,
-		"requireUserRow(%s): expected the row to exist", id)
-	return &u
-}
 
 // requireUserRowGone asserts with raw GORM that no such row exists.
 func requireUserRowGone(t *testing.T, g *gorm.DB, id string) {
