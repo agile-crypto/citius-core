@@ -59,6 +59,19 @@ func Now() *Timestamp {
 	return New(time.Now())
 }
 
+// Normalized returns a copy of ts in UTC, truncated to [Precision]: the value
+// the database stores and reads back. Use it on a Timestamp not built with
+// [New] or [Now] before a value derived from it (a row MAC, an audit record)
+// must equal the stored one. A nil Timestamp, or one with no inner timestamp,
+// returns nil, as both are stored as NULL. Validity is not checked here; an
+// invalid value fails on write, in [Timestamp.Value].
+func (ts *Timestamp) Normalized() *Timestamp {
+	if ts.IsZero() {
+		return nil
+	}
+	return New(ts.GetTimestamp().AsTime())
+}
+
 // AsTime returns the time in UTC. A nil Timestamp, or one with no inner
 // timestamp, returns the zero time.
 func (ts *Timestamp) AsTime() time.Time {
