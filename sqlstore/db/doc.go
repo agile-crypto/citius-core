@@ -18,7 +18,7 @@
 // # Quick start
 //
 //	// The binary chooses the dialect by importing its package:
-//	h, err := sqlite.Open(ctx, dsn, // sqlstore/sqlite; or citius-server's postgres.Open
+//	h, err := sqlite.Open(ctx, dsn, // sqlstore/sqlite; or sqlstore/postgres's postgres.Open
 //	    db.WithMaxOpenConns(25),
 //	    db.WithConnMaxLifetime(30*time.Minute),
 //	)
@@ -46,7 +46,7 @@
 //
 // db may import citius-core/errors, the stdlib and gorm.io/gorm. It imports no
 // database driver: dialects plug in through [Driver], implemented by
-// sqlstore/sqlite here and by the PostgreSQL dialect in citius-server, so a
-// binary links a driver only by importing its dialect package. It must NOT import any domain package (key,
+// sqlstore/sqlite and sqlstore/postgres, so a binary links a driver only by
+// importing its dialect package. It must NOT import any domain package (key,
 // policy, provider, service, app, template, storage).
 package db

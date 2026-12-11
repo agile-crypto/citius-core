@@ -166,8 +166,8 @@ func take(t *testing.T, g *gorm.DB, id string) row {
 	return r
 }
 
-// TestGORM runs on SQLite only: the PostgreSQL dialect lives in citius-server,
-// so the timestamptz column is checked there.
+// TestGORM runs on SQLite only: the timestamptz column on PostgreSQL is
+// checked in sqlstore/postgres (TestTimestamp_ColumnIsTimestamptz).
 func TestGORM(t *testing.T) {
 	ctx := context.Background()
 	for _, dialect := range []string{"sqlite"} {

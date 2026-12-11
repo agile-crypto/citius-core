@@ -33,7 +33,7 @@ func codeOf(t *testing.T, err error) errors.Code {
 
 // drivers are the classification contexts every generic case must hold under:
 // no driver, and a driver that recognizes nothing. Dialect vocabularies are
-// tested in their own packages (sqlstore/sqlite, and postgres in citius-server).
+// tested in their own packages (sqlstore/sqlite, sqlstore/postgres).
 var drivers = []Driver{nil, stubDriver{dialect: "postgres"}, stubDriver{dialect: "sqlite"}}
 
 // codeDriver classifies every error as code (ok false: recognizes nothing), to

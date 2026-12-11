@@ -59,11 +59,11 @@ linters:
             - '!$test'
           deny:
             - pkg: gorm.io/driver
-              desc: dialect drivers belong in a dialect package (sqlstore/sqlite, citius-server postgres)
+              desc: dialect drivers belong in a dialect package (sqlstore/sqlite, sqlstore/postgres)
             - pkg: github.com/mattn/go-sqlite3
               desc: the SQLite driver belongs in sqlstore/sqlite
             - pkg: github.com/jackc/pgx
-              desc: the PostgreSQL driver belongs in citius-server
+              desc: the PostgreSQL driver belongs in sqlstore/postgres
         # sqlstore/ (the adapter) may import domain packages and sqlstore/db, but
         # no dialect, so the binary chooses the driver.
         sqlstore-no-dialect:
@@ -73,6 +73,8 @@ linters:
             - '!$test'
           deny:
             - pkg: github.com/agile-crypto/citius-core/sqlstore/sqlite
+              desc: the binary chooses the dialect, not the adapter
+            - pkg: github.com/agile-crypto/citius-core/sqlstore/postgres
               desc: the binary chooses the dialect, not the adapter
             - pkg: gorm.io/driver
               desc: the binary chooses the dialect, not the adapter
@@ -91,9 +93,33 @@ linters:
             - pkg: github.com/mattn/go-sqlite3
               desc: the SQLite driver is confined to sqlstore/sqlite
             - pkg: github.com/jackc/pgx
-              desc: citius-core never links the PostgreSQL driver
+              desc: the PostgreSQL driver is confined to sqlstore/postgres
             - pkg: github.com/agile-crypto/citius-core/sqlstore
               desc: domain packages never import the SQL adapter
+        # Inside sqlstore/..., each driver is confined to its dialect package, so
+        # importing one dialect never links the other's driver.
+        pgx-only-in-postgres:
+          list-mode: lax
+          files:
+            - '**/citius-core/sqlstore/**/*.go'
+            - '!**/citius-core/sqlstore/postgres/*.go'
+            - '!$test'
+          deny:
+            - pkg: github.com/jackc/pgx
+              desc: the PostgreSQL driver is confined to sqlstore/postgres
+            - pkg: gorm.io/driver/postgres
+              desc: the PostgreSQL GORM driver is confined to sqlstore/postgres
+        sqlite-only-in-sqlite:
+          list-mode: lax
+          files:
+            - '**/citius-core/sqlstore/**/*.go'
+            - '!**/citius-core/sqlstore/sqlite/*.go'
+            - '!$test'
+          deny:
+            - pkg: github.com/mattn/go-sqlite3
+              desc: the SQLite driver is confined to sqlstore/sqlite
+            - pkg: gorm.io/driver/sqlite
+              desc: the SQLite GORM driver is confined to sqlstore/sqlite
         # errors/ is the absolute leaf — stdlib + gRPC status codes.
         errors-is-leaf:
           list-mode: strict
@@ -234,7 +260,7 @@ linters:
           - gosec
         path: _test\.go
     paths:
-      - store
+      - ^store/ # anchored: a bare "store" also matches sqlstore/
       - gen
       - vendor
       - third_party$
@@ -247,7 +273,7 @@ formatters:
   exclusions:
     generated: lax
     paths:
-      - store
+      - ^store/ # anchored: a bare "store" also matches sqlstore/
       - gen
       - vendor
       - third_party$

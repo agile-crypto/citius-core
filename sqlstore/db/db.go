@@ -31,9 +31,9 @@ type DB struct {
 
 // New opens a database connection through driver and returns a ready [DB].
 //
-// Applications call the dialect package's Open (sqlstore/sqlite, or the
-// PostgreSQL dialect in citius-server), which builds the driver and calls New; New itself names no
-// database driver.
+// Applications call the dialect package's Open (sqlstore/sqlite or
+// sqlstore/postgres), which builds the driver and calls New; New itself names
+// no database driver.
 //
 // It configures GORM (UTC clock, error translation, the slog logger), the
 // connection pool, and confirms connectivity with [DB.Ping] before returning, so
