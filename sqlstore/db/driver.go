@@ -26,9 +26,8 @@ type TxOptions struct {
 type Driver interface {
 	// Dialect names the dialect: "postgres" or "sqlite". It is what
 	// [Handle.Dialect] reports, for the portability rules of spec §5.2. The
-	// names are owned by the dialect packages, which live in different
-	// repositories, so this package does not enumerate them; it only requires
-	// a non-empty name.
+	// names are owned by the dialect packages, so this package does not
+	// enumerate them; it only requires a non-empty name.
 	Dialect() string
 
 	// Dialector is the GORM dialector to open.
