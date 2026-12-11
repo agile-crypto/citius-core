@@ -33,6 +33,24 @@ func TestNew_NormalizesToUTCMicroseconds(t *testing.T) {
 	require.Equal(t, time.Date(2026, 1, 2, 3, 4, 5, 123456000, time.UTC), got)
 }
 
+func TestNormalized(t *testing.T) {
+	t.Run("truncates and converts to UTC", func(t *testing.T) {
+		in := &Timestamp{Timestamp: timestamppb.New(time.Date(2026, 1, 2, 4, 4, 5, 123456789, paris))}
+		got := in.Normalized()
+
+		require.Equal(t, time.Date(2026, 1, 2, 3, 4, 5, 123456000, time.UTC), got.AsTime())
+		require.Equal(t, int32(123456789), in.GetTimestamp().GetNanos(), "the receiver is not modified")
+	})
+	t.Run("is idempotent", func(t *testing.T) {
+		n := New(time.Date(2026, 1, 2, 3, 4, 5, 123456789, time.UTC))
+		require.True(t, proto.Equal(n, n.Normalized()))
+	})
+	t.Run("nil and empty return nil", func(t *testing.T) {
+		require.Nil(t, (*Timestamp)(nil).Normalized())
+		require.Nil(t, (&Timestamp{}).Normalized())
+	})
+}
+
 func TestValue(t *testing.T) {
 	var nilTS *Timestamp
 	v, err := nilTS.Value()
@@ -257,6 +275,37 @@ func TestGORM_UpdateStamping(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestGORM_ExplicitTimestampsKept pins what a row MAC that covers the
+// timestamps rests on (sql-key-repository-plan §5.3 rule 10): a repository
+// that sets create_time and update_time itself, before computing the MAC, gets
+// exactly those values stored, because GORM stamps only fields left unset.
+func TestGORM_ExplicitTimestampsKept(t *testing.T) {
+	ctx := context.Background()
+	g := openDB(t)
+	created := New(time.Date(2025, 6, 7, 8, 9, 10, 123456000, time.UTC))
+
+	t.Run("Create keeps both times", func(t *testing.T) {
+		require.NoError(t, gorm.G[row](g).Create(ctx,
+			&row{PublicID: "explicit-both", Name: "a", CreateTime: created, UpdateTime: created}))
+		got := take(t, g, "explicit-both")
+		require.Equal(t, created.AsTime(), got.CreateTime.AsTime())
+		require.Equal(t, created.AsTime(), got.UpdateTime.AsTime())
+	})
+
+	t.Run("Updates(map) keeps an update_time in the map", func(t *testing.T) {
+		updated := New(time.Date(2025, 6, 8, 0, 0, 0, 654321000, time.UTC))
+		res := g.WithContext(ctx).Model(&row{}).Where("public_id = ?", "explicit-both").
+			Updates(map[string]any{"name": "b", "update_time": updated})
+		require.NoError(t, res.Error)
+		require.Equal(t, int64(1), res.RowsAffected)
+
+		got := take(t, g, "explicit-both")
+		require.Equal(t, "b", got.Name)
+		require.Equal(t, updated.AsTime(), got.UpdateTime.AsTime(), "GORM must not re-stamp a supplied update_time")
+		require.Equal(t, created.AsTime(), got.CreateTime.AsTime())
+	})
 }
 
 // The classic Updates(map) writes zero values; the generic Updates(T) skips
