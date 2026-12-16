@@ -31,8 +31,10 @@ type StoredProviderInstance struct {
 	ProviderType  string                 `protobuf:"bytes,3,opt,name=provider_type,json=providerType,proto3" json:"provider_type,omitempty"` // "software", "hsm", ...
 	ConfigJson    []byte                 `protobuf:"bytes,4,opt,name=config_json,json=configJson,proto3" json:"config_json,omitempty"`       // opaque provider-specific config
 	IsDefault     bool                   `protobuf:"varint,5,opt,name=is_default,json=isDefault,proto3" json:"is_default,omitempty"`
-	CreateTime    *v1.Timestamp          `protobuf:"bytes,6,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
-	UpdateTime    *v1.Timestamp          `protobuf:"bytes,7,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
+	// @gotags: gorm:"not null;autoCreateTime"
+	CreateTime    *v1.Timestamp          `protobuf:"bytes,6,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty" gorm:"not null;autoCreateTime"`
+	// @gotags: gorm:"not null;autoUpdateTime"
+	UpdateTime    *v1.Timestamp          `protobuf:"bytes,7,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty" gorm:"not null;autoUpdateTime"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }

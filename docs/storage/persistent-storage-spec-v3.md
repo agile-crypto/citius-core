@@ -270,7 +270,6 @@ ignored.
 | `WithLogger(l)` | construction | slog logger (default `slog.Default()`). |
 | `WithSlowQueryThreshold(d)` | construction | Warn above `d`. |
 | `WithDebug()` | construction | Log every statement. Never a production default. |
-| `WithSQLiteBusyTimeout(d)`, `WithSQLiteSynchronous(mode)` | construction, SQLite | Override the §3.2 defaults. |
 | `WithQueryTimeout(d)` | construction default, per call | Deadline on `Execute` and on a whole `DoTx` attempt. |
 | `WithRetryLimit(n)` | `DoTx` | Retries after the first attempt (default 3). |
 | `WithBackoff(b)` | `DoTx` | Delay curve (default `ConstBackoff{20ms}`). |
@@ -278,6 +277,10 @@ ignored.
 | `WithTxIsolation(level)` | `DoTx` | Applied before the first statement. |
 | `WithReadOnly()` | `DoTx` | Read-only transaction (§4.3). |
 | `WithNestedTransaction()` | `DoTx` | Open a savepoint instead of joining (§4.2). |
+
+The SQLite settings `busy_timeout` and `synchronous` are DSN parameters, not
+options (§3.2): `sqlite.Open` keeps the DSN values and refuses a DSN that
+contradicts an enforced setting.
 
 ### 3.6 `CircuitBreaker`
 

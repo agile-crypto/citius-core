@@ -34,7 +34,7 @@ The generics API is not faster. We use it for correctness:
    - A full-row update of a struct whose every field is meant to be written may still use the generic `Updates(ctx, T{...})`, provided no field can be a zero value.
    - Do not use `Set(...)` for updates, except for expressions a map cannot carry (`gorm.Expr`); the repository then sets `update_time` itself in the same statement, with a `// gorm-classic: <reason>` comment.
 7. **Not-found handling:** `First`/`Take`/`Last` return `gorm.ErrRecordNotFound`. Map it to the domain/gRPC error with `errors.Is`, and never to a generic internal error.
-8. **Transactions:** use `db.Transaction(func(tx *gorm.DB) error { ... })` and call `gorm.G[T](tx)` inside it. Never use the outer `db` inside the closure.
+8. **Transactions:** repository code opens them with `handle.DoTx(ctx, func(ctx context.Context, tx db.Handle) error { ... })` and uses `tx.Execute` inside, never the outer handle. Code that holds no `Handle` (migration, tooling) may use GORM's classic `Transaction` with a `*gorm.DB` and call `gorm.G[T](tx)` inside it. Never use the outer handle or `db` inside the closure.
 9. **Plugins and clauses** (dbresolver, hints, OnConflict, `gorm.WithResult()`) are passed as options to `gorm.G[T](db, opts...)`, not chained on `*gorm.DB`.
 10. **Raw SQL** that returns rows of a model goes through `gorm.G[T](db).Raw(sql, args...).Find(ctx)`. Raw SQL with no model (pragmas, scalar reads, statements returning nothing) uses the classic `tx.WithContext(ctx).Exec(...)` / `Raw(...).Scan(&v)`, with a `// gorm-classic: no model` comment. Either way, always use `?` placeholders. Never build SQL by string concatenation or `fmt.Sprintf` with user input.
 11. **Associations:** use the generics `Joins(clause.LeftJoin.Association(...), ...)` / `Preload(name, func(gorm.PreloadBuilder) error)` forms.
@@ -43,7 +43,7 @@ The generics API is not faster. We use it for correctness:
 
 The classic `*gorm.DB` API may still be used only for:
 
-- `gorm.Open`, connection/pool configuration, and `db.Transaction(...)` itself
+- `gorm.Open`, connection/pool configuration, and GORM's classic `Transaction` in code that holds no `Handle`
 - schema migration (`AutoMigrate`, `Migrator()`)
 - existing legacy code you are not otherwise changing. You do not need to migrate it, but if you substantially rewrite a function, convert it.
 - partial updates with `Updates(map[string]any{...})` (rule 6). No comment needed.
@@ -80,13 +80,15 @@ err = gorm.G[Key](db, clause.OnConflict{
     DoUpdates: clause.AssignmentColumns([]string{"version", "updated_at"}),
 }).Create(ctx, &k)
 
-// Transaction
-err = db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-    if err := gorm.G[Key](tx).Create(ctx, &k); err != nil {
+// Transaction (h is a db.Handle; DoTx retries the unit of work)
+err = h.DoTx(ctx, func(ctx context.Context, tx db.Handle) error {
+    return tx.Execute(ctx, func(ctx context.Context, g *gorm.DB) error {
+        if err := gorm.G[Key](g).Create(ctx, &k); err != nil {
+            return err
+        }
+        _, err := gorm.G[Policy](g).Where("key_id = ?", k.ID).Delete(ctx)
         return err
-    }
-    _, err := gorm.G[Policy](tx).Where("key_id = ?", k.ID).Delete(ctx)
-    return err
+    })
 })
 ```
 

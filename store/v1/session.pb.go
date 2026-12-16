@@ -84,7 +84,8 @@ type StoredSession struct {
 	Operation     string                 `protobuf:"bytes,3,opt,name=operation,proto3" json:"operation,omitempty"` // "sign", "verify", "encrypt", "decrypt"
 	State         []byte                 `protobuf:"bytes,4,opt,name=state,proto3" json:"state,omitempty"`         // provider-specific serialised state
 	Status        SessionStatus          `protobuf:"varint,5,opt,name=status,proto3,enum=store.v1.SessionStatus" json:"status,omitempty"`
-	CreateTime    *v1.Timestamp          `protobuf:"bytes,6,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	// @gotags: gorm:"not null;autoCreateTime"
+	CreateTime    *v1.Timestamp          `protobuf:"bytes,6,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty" gorm:"not null;autoCreateTime"`
 	ExpireTime    *v1.Timestamp          `protobuf:"bytes,7,opt,name=expire_time,json=expireTime,proto3" json:"expire_time,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

@@ -21,6 +21,7 @@ message StoredSession {
   string        operation    = 3 [(buf.validate.field).string = {min_len: 1, max_len: 64}];  // "sign", "verify", "encrypt", "decrypt"
   bytes         state        = 4;   // provider-specific serialised state
   SessionStatus status       = 5;
+  // @gotags: gorm:"not null;autoCreateTime"
   timestamp.v1.Timestamp create_time = 6;
   timestamp.v1.Timestamp expire_time = 7;
 }

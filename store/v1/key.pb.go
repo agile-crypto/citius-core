@@ -201,10 +201,10 @@ type KeyVersion struct {
 	// the public id of the key to which this version belongs
 	// @gotags: gorm:"not_null,index;uniqueIndex:key_version_idx"
 	KeyId string `protobuf:"bytes,3,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty" gorm:"not_null,index;uniqueIndex:key_version_idx"`
-	// @gotags: gorm:"default:current_timestamp"
-	CreateTime *v1.Timestamp `protobuf:"bytes,4,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty" gorm:"default:current_timestamp"`
-	// @gotags: gorm:"default:current_timestamp"
-	UpdateTime *v1.Timestamp `protobuf:"bytes,5,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty" gorm:"default:current_timestamp"`
+	// @gotags: gorm:"not null;autoCreateTime"
+	CreateTime *v1.Timestamp `protobuf:"bytes,4,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty" gorm:"not null;autoCreateTime"`
+	// @gotags: gorm:"not null;autoUpdateTime"
+	UpdateTime *v1.Timestamp `protobuf:"bytes,5,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty" gorm:"not null;autoUpdateTime"`
 	// ciphertext key material stored in the database
 	// @gotags: gorm:"column:key_material;not_null" wrapping:"ct,key_material"
 	CtKeyMaterial []byte `protobuf:"bytes,6,opt,name=ct_key_material,json=ctKeyMaterial,proto3" json:"ct_key_material,omitempty" gorm:"column:key_material;not_null" wrapping:"ct,key_material"`
@@ -476,10 +476,10 @@ type Key struct {
 	PublicId string `protobuf:"bytes,1,opt,name=public_id,json=publicId,proto3" json:"public_id,omitempty" gorm:"primary_key"`
 	// @gotags: gorm:"not_null"
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty" gorm:"not_null"`
-	// @gotags: gorm:"default:current_timestamp"
-	CreateTime *v1.Timestamp `protobuf:"bytes,3,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty" gorm:"default:current_timestamp"`
-	// @gotags: gorm:"default:current_timestamp"
-	UpdateTime *v1.Timestamp `protobuf:"bytes,4,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty" gorm:"default:current_timestamp"`
+	// @gotags: gorm:"not null;autoCreateTime"
+	CreateTime *v1.Timestamp `protobuf:"bytes,3,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty" gorm:"not null;autoCreateTime"`
+	// @gotags: gorm:"not null;autoUpdateTime"
+	UpdateTime *v1.Timestamp `protobuf:"bytes,4,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty" gorm:"not null;autoUpdateTime"`
 	// @gotags: gorm:"default:null"
 	DestroyTime *v1.Timestamp `protobuf:"bytes,5,opt,name=destroy_time,json=destroyTime,proto3" json:"destroy_time,omitempty" gorm:"default:null"`
 	// @gotags: gorm:"not_null"

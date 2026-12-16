@@ -84,8 +84,10 @@ type StoredPolicy struct {
 	Scope         PolicyScope            `protobuf:"varint,3,opt,name=scope,proto3,enum=store.v1.PolicyScope" json:"scope,omitempty"`
 	RulesJson     []byte                 `protobuf:"bytes,4,opt,name=rules_json,json=rulesJson,proto3" json:"rules_json,omitempty"` // opaque JSON blob — parsed by policy core
 	Version       string                 `protobuf:"bytes,5,opt,name=version,proto3" json:"version,omitempty"`
-	CreateTime    *v1.Timestamp          `protobuf:"bytes,6,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
-	UpdateTime    *v1.Timestamp          `protobuf:"bytes,7,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
+	// @gotags: gorm:"not null;autoCreateTime"
+	CreateTime    *v1.Timestamp          `protobuf:"bytes,6,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty" gorm:"not null;autoCreateTime"`
+	// @gotags: gorm:"not null;autoUpdateTime"
+	UpdateTime    *v1.Timestamp          `protobuf:"bytes,7,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty" gorm:"not null;autoUpdateTime"`
 	Labels        map[string]string      `protobuf:"bytes,8,rep,name=labels,proto3" json:"labels,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

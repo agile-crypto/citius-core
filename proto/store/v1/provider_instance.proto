@@ -13,6 +13,8 @@ message StoredProviderInstance {
   string provider_type     = 3 [(buf.validate.field).string = {min_len: 1, max_len: 64}];  // "software", "hsm", ...
   bytes  config_json       = 4;   // opaque provider-specific config
   bool   is_default        = 5;
+  // @gotags: gorm:"not null;autoCreateTime"
   timestamp.v1.Timestamp create_time = 6;
+  // @gotags: gorm:"not null;autoUpdateTime"
   timestamp.v1.Timestamp update_time = 7;
 }
