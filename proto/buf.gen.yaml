@@ -1,6 +1,17 @@
-version: v1
+version: v2
+# Use ./build_proto.sh, which runs buf generate and then injects the @gotags
+# GORM tags into the store messages.
+#
+# Only store/ and timestamp/ are generated here. api/types/v1/common.proto is a
+# source-only copy kept for import resolution (see buf.yaml); its Go code is
+# citius-api-go's, so generating it would leave a stray api/ tree at the root.
+inputs:
+  - directory: .
+    paths:
+      - store
+      - timestamp
 plugins:
-  - plugin: buf.build/protocolbuffers/go
+  - remote: buf.build/protocolbuffers/go
     out: ..
     opt:
       - paths=source_relative

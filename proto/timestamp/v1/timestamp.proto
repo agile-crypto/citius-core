@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package timestamp.v1;
+option go_package = "github.com/agile-crypto/citius-core/timestamp/v1;timestamp";
+
+import "google/protobuf/timestamp.proto";
+
+// Timestamp is the type of every time field of a persisted store message.
+//
+// It wraps google.protobuf.Timestamp so that the store messages keep a standard
+// protobuf encoding (used as-is by the Vault KV storage backend), while the Go
+// type gains the methods GORM needs to store it in a native time column:
+// sql.Scanner, driver.Valuer and a per-dialect column type
+// (package timestamp of citius-core). API messages use google.protobuf.Timestamp directly.
+message Timestamp {
+  google.protobuf.Timestamp timestamp = 1;
+}

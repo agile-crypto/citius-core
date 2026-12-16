@@ -2,14 +2,31 @@ name: CI
 
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "latest"]
   pull_request:
-    branches: ["main"]
+    branches: ["main", "latest"]
 
 jobs:
   ci:
     name: ci
     runs-on: ubuntu-latest
+
+    # The [PG] tests of sqlstore/postgres run against this instance; its
+    # settings match the defaults in the tests (see sqlstore/postgres/postgres.sh).
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: citius
+          POSTGRES_PASSWORD: citius
+          POSTGRES_DB: citius_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U citius -d citius_test"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
 
     steps:
       - uses: actions/checkout@v6
@@ -27,9 +44,21 @@ jobs:
         run: go vet ./...
 
       - name: Test
+        env:
+          POSTGRES: "1"
         run: go test ./... -race -count=1
 
       - name: golangci-lint
         uses: golangci/golangci-lint-action@v9
         with:
           version: v2.11.4
+
+      - name: Set up buf
+        uses: bufbuild/buf-action@v1
+        with:
+          version: 1.66.1
+          setup_only: true
+
+      - name: buf lint
+        working-directory: proto
+        run: buf lint

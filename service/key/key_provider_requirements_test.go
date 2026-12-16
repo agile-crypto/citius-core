@@ -7,7 +7,7 @@ import (
 	messagespb "github.com/agile-crypto/citius-api-go/gen/go/messages"
 	core "github.com/agile-crypto/citius-core"
 	"github.com/agile-crypto/citius-core/errors"
-	storepb "github.com/agile-crypto/citius-core/store"
+	storepb "github.com/agile-crypto/citius-core/store/v1"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/proto"
 )

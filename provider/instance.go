@@ -1,7 +1,7 @@
 package provider
 
 import (
-	storepb "github.com/agile-crypto/citius-core/store"
+	storepb "github.com/agile-crypto/citius-core/store/v1"
 	"google.golang.org/protobuf/proto"
 )
 

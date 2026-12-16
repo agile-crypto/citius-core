@@ -8,7 +8,7 @@ import (
 
 	"github.com/agile-crypto/citius-core/errors"
 	"github.com/agile-crypto/citius-core/storage"
-	storepb "github.com/agile-crypto/citius-core/store"
+	storepb "github.com/agile-crypto/citius-core/store/v1"
 )
 
 func newTestProviderInstance(publicID, name, provType string) *provider.Instance {

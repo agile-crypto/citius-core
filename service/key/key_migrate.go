@@ -13,7 +13,7 @@ import (
 	"github.com/agile-crypto/citius-core/errors"
 	"github.com/agile-crypto/citius-core/key"
 	"github.com/agile-crypto/citius-core/provider"
-	storepb "github.com/agile-crypto/citius-core/store"
+	storepb "github.com/agile-crypto/citius-core/store/v1"
 	"github.com/agile-crypto/citius-core/template"
 )
 

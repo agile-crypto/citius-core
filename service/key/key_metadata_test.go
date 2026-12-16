@@ -8,12 +8,12 @@ import (
 	core "github.com/agile-crypto/citius-core"
 	"github.com/agile-crypto/citius-core/errors"
 	"github.com/agile-crypto/citius-core/key"
-	storepb "github.com/agile-crypto/citius-core/store"
+	storepb "github.com/agile-crypto/citius-core/store/v1"
+	"github.com/agile-crypto/citius-core/timestamp/v1"
 	providerpb "github.com/agile-crypto/citius-provider-go/gen/provider"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 // ReadKey reports everything the server knows about a key: its times, its
@@ -21,7 +21,7 @@ import (
 // public key.
 func TestReadKey_reportsEverythingKnownAboutTheKey(t *testing.T) {
 	f := newMigrateFixture(t)
-	created := timestamppb.Now()
+	created := timestamp.Now()
 	f.repo.key.CreateTime = created
 	f.repo.key.UpdateTime = created
 	setOrigin(f.repo.versions[1], storepb.KeyOriginKind_KEY_ORIGIN_KIND_GENERATED, 0)
@@ -31,8 +31,10 @@ func TestReadKey_reportsEverythingKnownAboutTheKey(t *testing.T) {
 	got, err := md.ToProto(context.Background())
 	require.NoError(t, err)
 
-	require.True(t, proto.Equal(created, got.GetCreatedTime()))
-	require.True(t, proto.Equal(created, got.GetUpdatedTime()))
+	require.True(t, proto.Equal(created.GetTimestamp(), got.GetCreatedTime()))
+	require.True(t, proto.Equal(created.GetTimestamp(), got.GetUpdatedTime()))
+	require.NotSame(t, md.CreatedTime.GetTimestamp(), got.GetCreatedTime(), "the stored key's time is copied, never shared")
+	require.NotSame(t, md.UpdatedTime.GetTimestamp(), got.GetUpdatedTime(), "the stored key's time is copied, never shared")
 	require.Equal(t, f.template.TemplateID(), got.GetTemplateInfo().GetTemplateId())
 	require.NotSame(t, f.template.Proto(), got.GetTemplateInfo(), "the catalogue's message is copied, never shared")
 	require.True(t, proto.Equal(f.backends[migrateSourceInstance].ImplementationProperties(), got.GetImplementationProperties()))

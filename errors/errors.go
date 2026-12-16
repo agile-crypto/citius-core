@@ -35,7 +35,7 @@ func New(_ context.Context, op Op, code Code, msg string, args ...any) *Error {
 }
 
 // Wrap wraps an existing error, inheriting its Code if it is an *Error.
-// Returns nil if err is nil.
+// WithCode overrides the inherited Code. Returns nil if err is nil.
 func Wrap(_ context.Context, op Op, err error, opts ...Option) *Error {
 	if err == nil {
 		return nil
@@ -46,6 +46,9 @@ func Wrap(_ context.Context, op Op, err error, opts ...Option) *Error {
 		code = e.Code
 	}
 	o := getOpts(opts)
+	if o.withCode != nil {
+		code = *o.withCode
+	}
 	return &Error{Op: op, Code: code, Message: o.withMessage, Wrapped: err}
 }
 

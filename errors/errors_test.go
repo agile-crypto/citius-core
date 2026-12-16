@@ -99,3 +99,36 @@ func TestUnwrap_returnsWrappedError(t *testing.T) {
 		t.Error("errors.Is should find inner cause via Unwrap chain")
 	}
 }
+
+func TestWrap_withCode_overridesInheritedCode(t *testing.T) {
+	inner := errors.New(context.Background(), testOp, errors.CodeNotFound, "missing")
+	outer := errors.Wrap(context.Background(), "errors_test.(suite).outer", inner,
+		errors.WithCode(errors.CodeInternal))
+	if outer.Code != errors.CodeInternal {
+		t.Errorf("WithCode(CodeInternal) should override inherited code: got %v", outer.Code)
+	}
+	if !stderrors.Is(outer, inner) {
+		t.Error("Unwrap() should still expose the inner error")
+	}
+}
+
+func TestWrap_withCode_appliesToNonCoreError(t *testing.T) {
+	sentinel := stderrors.New("stale version")
+	wrapped := errors.Wrap(context.Background(), testOp, sentinel,
+		errors.WithCode(errors.CodeConflict))
+	if !errors.IsConflict(wrapped) {
+		t.Errorf("expected CodeConflict, got %v", wrapped.Code)
+	}
+	if !stderrors.Is(wrapped, sentinel) {
+		t.Error("sentinel should remain reachable with stderrors.Is")
+	}
+}
+
+func TestWrap_withoutWithCode_inheritsCode(t *testing.T) {
+	inner := errors.New(context.Background(), testOp, errors.CodeNotFound, "missing")
+	outer := errors.Wrap(context.Background(), "errors_test.(suite).outer", inner,
+		errors.WithMessage("lookup"))
+	if outer.Code != errors.CodeNotFound {
+		t.Errorf("Code should be inherited without WithCode: got %v", outer.Code)
+	}
+}
