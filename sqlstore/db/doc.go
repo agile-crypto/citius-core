@@ -2,7 +2,8 @@
 //
 // It owns the connection, the transaction boundary and the meaning of errors,
 // and hands repositories the *gorm.DB for everything else. The implementation
-// contract is docs/storage/persistent-storage-spec-v3.md.
+// contract is epics/persistent-storage/specs/persistent-storage-spec-v3.md in
+// the citius-server-docs repository.
 //
 // # Scope
 //
